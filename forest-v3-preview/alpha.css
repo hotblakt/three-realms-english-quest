@@ -17,3 +17,9 @@ body.forest-alpha .forest-tools { display: none; }
 body.forest-alpha:not(:has(#startup-retry:not([hidden]))) #diagnostics { display: none; }
 body.forest-alpha .forest-hud { max-width: min(50vw, 32rem); }
 #alpha-hud .alpha-action-status { border-inline-end: 2px solid #bdeeda; }
+#alpha-hud .alpha-boss-status {
+  position: fixed;
+  top: calc(max(.4rem, env(safe-area-inset-top)) + 4.8rem);
+  left: max(.5rem, env(safe-area-inset-left));
+  border-inline-start: 2px solid #ffbf72;
+}

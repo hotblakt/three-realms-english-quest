@@ -13,6 +13,9 @@ import { SpeechRecognitionService } from '../src/speech/SpeechRecognitionService
 import { selectSpokenMatch } from '../src/speech/matchSpokenText';
 import { AlphaSave, alphaSlot } from './save';
 import { forestGeometry } from './geometry';
+import { EnemyVisual, prepareEnemyAtlas } from './enemyVisual';
+import { bodyRatios, enemyDirection, type EnemyDirection, type EnemyKind } from './enemyArt';
+import { standingHeight } from '../forest-preview/composition';
 import eastFox from './assets/hayate-east.webp?url';
 import westFox from './assets/hayate-west.webp?url';
 import northFox from './assets/hayate-north.webp?url';
@@ -54,8 +57,12 @@ export function alphaScene(Base: ForestClass): ForestClass {
     }>();
     private actionStatus!: HTMLOutputElement;
     private swordReadyAt = 0;
+    private enemySize!: HTMLInputElement | HTMLSelectElement;
+    private enemyAssetStatus!: HTMLOutputElement;
+    private bossStatus!: HTMLOutputElement;
+    private readonly enemyAim = new Map<string, EnemyDirection>();
     private readonly flashAt = new Map<string, number>();
-    private enemyPoints: Point[] = [];
+    private enemyPoints: (Point & { height: number })[] = [];
     private readonly geometry = forestGeometry(() => this.active ? encounterAreas[this.active].bounds : undefined,
       p => this.cameras.main.worldView.contains(p.x, p.y));
     private readonly encounter = new Encounter({
@@ -136,6 +143,13 @@ export function alphaScene(Base: ForestClass): ForestClass {
       this.actionStatus = element<HTMLOutputElement>('output', panel);
       this.actionStatus.hidden = true;
       this.actionStatus.className = 'alpha-action-status';
+      this.enemyAssetStatus = element<HTMLOutputElement>('output', panel);
+      this.enemyAssetStatus.hidden = true;
+      this.enemyAssetStatus.setAttribute('role', 'status');
+      this.bossStatus = element<HTMLOutputElement>('output', panel);
+      this.bossStatus.hidden = true;
+      this.bossStatus.className = 'alpha-boss-status';
+      this.enemySize = document.querySelector<HTMLInputElement | HTMLSelectElement>('[name="size"]')!;
       this.combatFeedback = new CombatFeedback(this);
       this.markRoutes();
       this.markEncounters();
@@ -151,6 +165,11 @@ export function alphaScene(Base: ForestClass): ForestClass {
       }
       this.loaded = true;
       void this.loadCompanion();
+      void prepareEnemyAtlas(this, this.lifecycle.signal).catch(() => {
+        if (this.lifecycle.signal.aborted) return;
+        this.enemyAssetStatus.textContent = '敵人圖像未載入，已使用替代標記。';
+        this.enemyAssetStatus.hidden = false;
+      });
     }
 
     private async loadCompanion() {
@@ -255,7 +274,7 @@ export function alphaScene(Base: ForestClass): ForestClass {
       if (before && !this.dialogue?.open) {
         this.followCompanion(delta, before);
         this.combatFeedback.update(this.forestAvatar, now);
-        this.updateEncounterPreviews();
+        this.updateEncounterPreviews(now);
         if (!this.actionStatus.hidden && now >= this.actionUntil) this.actionStatus.hidden = true;
       }
     }
@@ -317,6 +336,7 @@ export function alphaScene(Base: ForestClass): ForestClass {
       }
       this.active = id;
       this.flashAt.clear();
+      this.enemyAim.clear();
       this.settlementAttempted = false;
       this.result = '';
       this.hayate.beginAttempt(this.encounter.currentAttempt);
@@ -336,8 +356,10 @@ export function alphaScene(Base: ForestClass): ForestClass {
       for (const bolt of this.bolts.values()) bolt.destroy();
       this.bolts.clear();
       this.active = undefined;
+      this.bossStatus.hidden = true;
       this.combatFeedback.clear();
       this.flashAt.clear();
+      this.enemyAim.clear();
       this.result = '';
       this.enemyPoints = [];
       this.hayate.beginAttempt();
@@ -607,11 +629,13 @@ export function alphaScene(Base: ForestClass): ForestClass {
       if (event.type === 'AttackTelegraphed' || event.type === 'HitWindowOpened') {
         const warning = event.type === 'AttackTelegraphed';
         if (event.sourceId === 'player' && warning) return;
+        if (event.sourceId !== 'player' && warning) this.enemyAim.set(event.sourceId, enemyDirection(event.facing, 'south'));
         const mark = this.effects.get(event.attackId) ?? this.add.graphics().setDepth(1300);
         this.effects.set(event.attackId, mark);
         this.drawShape(mark, event, event.sourceId === 'player' ? 0xbef9e4 : 0xffa751, warning ? .34 : .65);
       } else if (event.type === 'AttackEnded') {
         this.effects.get(event.attackId)?.destroy();
+        this.enemyAim.delete(event.sourceId);
         this.effects.delete(event.attackId);
       } else if (event.type === 'HitResolved' && event.result === 'hit') {
         const target = event.targetId === 'player' ? this.player.body.center
@@ -635,7 +659,11 @@ export function alphaScene(Base: ForestClass): ForestClass {
 
     protected override vegetationOpacity(image: Phaser.GameObjects.Image, x: number, y: number, size: number) {
       let opacity = super.vegetationOpacity(image, x, y, size);
-      for (const foe of this.enemyPoints) opacity = Math.min(opacity, super.vegetationOpacity(image, foe.x, foe.y, 100));
+      for (const foe of this.enemyPoints) {
+        const occlusion = super.vegetationOpacity(image, foe.x, foe.y, foe.height / standingHeight * 100);
+        // Fade only the foreground overlapping an enemy, without changing global forest layering.
+        opacity = Math.min(opacity, Math.max(.16, 1 - (1 - occlusion) * 1.2));
+      }
       return opacity;
     }
 
@@ -657,7 +685,7 @@ export function alphaScene(Base: ForestClass): ForestClass {
       }
     }
 
-    private updateEncounterPreviews() {
+    private updateEncounterPreviews(now: number) {
       if (!this.active) this.enemyPoints = [];
       for (const [id, {sign, marker, figures}] of this.encounterPreviews) {
         const visible = !this.active && near(this.player.body.center, landmarks[encounterAreas[id].landmarkId].point, 230);
@@ -665,57 +693,45 @@ export function alphaScene(Base: ForestClass): ForestClass {
         marker.setVisible(visible);
         for (const view of figures) {
           view.setVisible(visible);
-          if (visible) this.enemyPoints.push({ x: view.x, y: view.y });
+          if (visible) {
+            const visual = view.getData('visual') as EnemyVisual;
+            visual.draw({ x: view.x, y: view.y }, 'idle', enemies[visual.kind].health, now, false, this.heroHeight, 'south', true);
+            this.enemyPoints.push({ x: view.x, y: view.y, height: this.heroHeight * bodyRatios[visual.kind] });
+          }
         }
       }
     }
 
-    private enemyFigure(kind: keyof typeof enemies) {
-      const guardian = kind === 'mosswood-guardian';
-      const wind = kind === 'wind-seed';
-      const name = guardian ? '苔木守衛' : wind ? '風籽' : '竹芽';
-      const radius = guardian ? 22 : 12;
-      const center = guardian ? -29 : -16;
-      const color = guardian ? 0x887652 : wind ? 0x74b9be : 0x779656;
-      const art = this.add.graphics().fillStyle(color).lineStyle(2, 0xeff3bc, .85);
-      if (wind) {
-        art.fillPoints([{ x: 0, y: center - 15 }, { x: 13, y: center }, { x: 0, y: center + 15 }, { x: -13, y: center }], true);
-        art.strokePoints([{ x: 0, y: center - 15 }, { x: 13, y: center }, { x: 0, y: center + 15 }, { x: -13, y: center }], true);
-      } else {
-        art.fillRoundedRect(-radius, center - radius, radius * 2, radius * 2, guardian ? 5 : 8);
-        art.strokeRoundedRect(-radius, center - radius, radius * 2, radius * 2, guardian ? 5 : 8);
-        art.lineBetween(0, center - radius, -5, center - radius - 8);
-        art.lineBetween(0, center - radius, 8, center - radius - 6);
-      }
-      art.fillStyle(0xfff0b0).fillCircle(-4, center, 2).fillCircle(4, center, 2);
-      const caption = this.add.text(0, center - radius - 13, name, { fontSize: '13px',
-        color: '#fff4d2', backgroundColor: '#182f29' }).setOrigin(.5);
-      const health = this.add.rectangle(0, center - radius - 3, radius * 2, 4, 0xe8b772).setOrigin(0, .5).setX(-radius);
-      return this.add.container(0, 0, [
-        this.add.ellipse(0, 0, radius * 2 + 6, 10, 0x102120, .55), art, caption, health,
-      ]).setData('kind', kind).setData('name', name);
+    private get heroHeight() {
+      return standingHeight * (Number(this.enemySize.value) || 207) / 100;
+    }
+
+    private enemyFigure(kind: EnemyKind) {
+      return new EnemyVisual(this, kind).root;
     }
 
     private renderEnemies(now: number) {
       const foes = this.encounter.enemyState;
       if (!foes.length) for (const view of this.enemyViews.values()) view.setVisible(false);
-      this.enemyPoints = foes.filter(foe => foe.health > 0).map(foe => foe.position);
+      this.enemyPoints = foes.filter(foe => foe.health > 0).map(foe => ({
+        ...foe.position, height: this.heroHeight * bodyRatios[foe.id.split(':')[0] as EnemyKind],
+      }));
+      this.bossStatus.hidden = this.active !== 'mosswood-guardian' || !foes.some(foe => foe.health > 0);
       for (const foe of foes) {
         let view = this.enemyViews.get(foe.id);
+        const kind = foe.id.split(':')[0] as EnemyKind;
         if (!view) {
-          view = this.enemyFigure(foe.id.split(':')[0] as keyof typeof enemies);
+          view = this.enemyFigure(kind);
           this.enemyViews.set(foe.id, view);
         }
-        const label = view.getAt(2) as Phaser.GameObjects.Text;
-        const health = view.getAt(3) as Phaser.GameObjects.Rectangle;
-        const kind = view.getData('kind') as keyof typeof enemies;
-        const name = `${view.getData('name')}・${foe.health}${foe.phase === 'recovery' ? '　空隙' : ''}`;
-        if (label.text !== name) label.setText(name);
-        health.setScale(foe.health / enemies[kind].health, 1);
+        const visual = view.getData('visual') as EnemyVisual;
         const hit = now < (this.flashAt.get(foe.id) ?? 0);
-        const art = view.getAt(1) as Phaser.GameObjects.Graphics;
-        art.setAlpha(hit ? .47 : 1);
-        view.setPosition(foe.position.x, foe.position.y).setDepth(foe.position.y).setVisible(foe.health > 0);
+        const aim = kind === 'mosswood-guardian' ? 'east' : this.enemyAim.get(foe.id);
+        visual.draw(foe.position, foe.phase, foe.health, now, hit, this.heroHeight, aim);
+        if (kind === 'mosswood-guardian' && foe.health > 0) {
+          const label = `苔木守衛 ${foe.health}／${enemies[kind].health}${foe.phase === 'recovery' ? '・核心可攻擊' : ''}`;
+          if (this.bossStatus.textContent !== label) this.bossStatus.textContent = label;
+        }
       }
     }
   };
