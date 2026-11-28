@@ -1,0 +1,77 @@
+{
+  "browser": "156.0.8078.79",
+  "renderer": "Canvas",
+  "viewport": [
+    852,
+    393
+  ],
+  "cache": "isolated BrowserContext, service workers blocked, no network throttling, local dev servers",
+  "observations": [
+    {
+      "version": "baseline",
+      "pair": 1,
+      "firstRenderMs": 2064.300000011921,
+      "atlasReadyObservedMs": null,
+      "atlasTransferMs": null,
+      "atlasEncodedBytes": null,
+      "frames": 150,
+      "frameP50Ms": 16.699999999999818,
+      "frameP95Ms": 50
+    },
+    {
+      "version": "candidate",
+      "pair": 1,
+      "firstRenderMs": 1878.9000000357628,
+      "atlasReadyObservedMs": 2259.900000035763,
+      "atlasTransferMs": 43.89999997615814,
+      "atlasEncodedBytes": 139378,
+      "frames": 150,
+      "frameP50Ms": 16.700000000000728,
+      "frameP95Ms": 50
+    },
+    {
+      "version": "candidate",
+      "pair": 2,
+      "firstRenderMs": 1591,
+      "atlasReadyObservedMs": 2028.5,
+      "atlasTransferMs": 26.099999964237213,
+      "atlasEncodedBytes": 139378,
+      "frames": 150,
+      "frameP50Ms": 16.699999999999818,
+      "frameP95Ms": 33.400000000000546
+    },
+    {
+      "version": "baseline",
+      "pair": 2,
+      "firstRenderMs": 1557.0999999642372,
+      "atlasReadyObservedMs": null,
+      "atlasTransferMs": null,
+      "atlasEncodedBytes": null,
+      "frames": 150,
+      "frameP50Ms": 16.699999999999818,
+      "frameP95Ms": 49.899999999999636
+    },
+    {
+      "version": "baseline",
+      "pair": 3,
+      "firstRenderMs": 1806.8999999761581,
+      "atlasReadyObservedMs": null,
+      "atlasTransferMs": null,
+      "atlasEncodedBytes": null,
+      "frames": 150,
+      "frameP50Ms": 16.699999999999818,
+      "frameP95Ms": 49.90000000000009
+    },
+    {
+      "version": "candidate",
+      "pair": 3,
+      "firstRenderMs": 1549.800000011921,
+      "atlasReadyObservedMs": 1760.800000011921,
+      "atlasTransferMs": 8.5,
+      "atlasEncodedBytes": 139378,
+      "frames": 150,
+      "frameP50Ms": 16.699999999999818,
+      "frameP95Ms": 33.40000000000009
+    }
+  ]
+}

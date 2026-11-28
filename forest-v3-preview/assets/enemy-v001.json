@@ -1,0 +1,320 @@
+{
+  "source": {
+    "commit": "c11edc448fc303398c01f16da457660e270aba86",
+    "bytes": 9923699,
+    "sha256": "7eefdc15e108b585c9b7b21dca96063daba25951afae770daf3f2159998b3296",
+    "files": 19,
+    "originalSha256": {
+      "bamboo-sprout-sheet": "7f891c3ad00d1f82933547dae52be0dcd21b3059b0b85e3ce923f6de094cd384",
+      "mosswood-guardian-sheet": "484836746435549d586aa6cdf000c5838399cca5b2e326b10819774b8083704f",
+      "wind-seed-sheet": "d0b52829715d89e312dfde0794c82cb58aaa3ee57da15b98eeaeac07e848f0ec"
+    },
+    "directionalSha256": {
+      "bamboo-sprout-east": "c7e4ee759486e40c8e679aa5254de1d261b7e575e881c64fad7e98aa35c8e2f9",
+      "bamboo-sprout-north": "a4d9696a112717eb5fc51511b0a2033e62942e83f7bbbb57709c69e4493a8970",
+      "bamboo-sprout-south": "5cd9f5522840316c5fcf5194f3da3d327a98e089899743521c3d82bcbdabf291",
+      "bamboo-sprout-west": "849241f88454202697fe85bbc74f032bbf475326096c3b6ecc19df85fc968719",
+      "mosswood-guardian-east": "602fee567bfbcf5aadabce2b19c5387f32cfd769773670ee84fa9e41a278bcc7",
+      "mosswood-guardian-north": "1b4338222e3d5982effd4f3f364cfe0c3cad807ed5b2a083bf6b2b53501c974e",
+      "mosswood-guardian-south": "d6c3cafda2e1cae1a97767ebdde233aa35d0064424cb73f448b553d214e29ee7",
+      "mosswood-guardian-west": "9abac94d7ea391da465c4a9bb3e1367079167e97d6a31b5b6958e3f716f39739",
+      "wind-seed-east": "e82ecf40d89810fae24c0598c2f12a49bff872a7800d5ef4c9154973f2280704",
+      "wind-seed-north": "ac87021dbb677bd672cac3210ded201bd5fc9c53048cfad9bcd8328a8a23c907",
+      "wind-seed-south": "c2251b58f43e4cb4af4a43fe09c0527a86aef967ba10621976027a4f0cd0367e",
+      "wind-seed-west": "85e5fcb6250b627336c48559ec7d108bc752438263f3f35c494730c873e98326"
+    }
+  },
+  "atlas": {
+    "file": "enemy-v001.webp",
+    "width": 512,
+    "height": 320,
+    "rgbaBytes": 655360,
+    "bytes": 139378,
+    "sha256": "8e18b87de4c00fea81fcffe42140c9e978e956e9abd04ab349d0e8d286be5b0f",
+    "padding": 4
+  },
+  "frames": {
+    "bamboo-sprout-east": {
+      "rect": [
+        0,
+        128,
+        96,
+        96
+      ],
+      "anchor": [
+        32.884,
+        91.579
+      ],
+      "bodyPixels": 87.018,
+      "sourceDimensions": [
+        1024,
+        1024
+      ],
+      "sourceAnchorEstimate": [
+        512,
+        800
+      ],
+      "sourceContact": [
+        529.0,
+        799
+      ],
+      "sourceSha256": "c7e4ee759486e40c8e679aa5254de1d261b7e575e881c64fad7e98aa35c8e2f9",
+      "derivativeTileSha256": "fdc76d59ad3bc757fc67dcb72a936c5e9becdb384b05df22a54bc14ebcd77805"
+    },
+    "bamboo-sprout-north": {
+      "rect": [
+        96,
+        128,
+        96,
+        96
+      ],
+      "anchor": [
+        36.71,
+        91.437
+      ],
+      "bodyPixels": 86.592,
+      "sourceDimensions": [
+        1024,
+        1024
+      ],
+      "sourceAnchorEstimate": [
+        512,
+        800
+      ],
+      "sourceContact": [
+        521.5,
+        799
+      ],
+      "sourceSha256": "a4d9696a112717eb5fc51511b0a2033e62942e83f7bbbb57709c69e4493a8970",
+      "derivativeTileSha256": "a0ba298f8107fb811a87d008831cf199d01d0063255cd00564a16f5c7defacab"
+    },
+    "bamboo-sprout-south": {
+      "rect": [
+        192,
+        128,
+        96,
+        96
+      ],
+      "anchor": [
+        38.132,
+        91.438
+      ],
+      "bodyPixels": 86.875,
+      "sourceDimensions": [
+        1024,
+        1024
+      ],
+      "sourceAnchorEstimate": [
+        512,
+        800
+      ],
+      "sourceContact": [
+        523.0,
+        799
+      ],
+      "sourceSha256": "5cd9f5522840316c5fcf5194f3da3d327a98e089899743521c3d82bcbdabf291",
+      "derivativeTileSha256": "748ea741cbe0e5f966de643f36e86824512bf95ecb5e921ce6df2d10c1941a24"
+    },
+    "bamboo-sprout-west": {
+      "rect": [
+        288,
+        128,
+        96,
+        96
+      ],
+      "anchor": [
+        27.839,
+        91.58
+      ],
+      "bodyPixels": 86.881,
+      "sourceDimensions": [
+        1024,
+        1024
+      ],
+      "sourceAnchorEstimate": [
+        512,
+        800
+      ],
+      "sourceContact": [
+        473.0,
+        799
+      ],
+      "sourceSha256": "849241f88454202697fe85bbc74f032bbf475326096c3b6ecc19df85fc968719",
+      "derivativeTileSha256": "4ce685489bd37772a015fcd245c28c065093436db59e9e6d6b214d1b215520e6"
+    },
+    "mosswood-guardian-east": {
+      "rect": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "anchor": [
+        43.112,
+        123.597
+      ],
+      "bodyPixels": 118.992,
+      "sourceDimensions": [
+        1024,
+        1024
+      ],
+      "sourceAnchorEstimate": [
+        512,
+        800
+      ],
+      "sourceContact": [
+        520.5,
+        800
+      ],
+      "sourceSha256": "602fee567bfbcf5aadabce2b19c5387f32cfd769773670ee84fa9e41a278bcc7",
+      "derivativeTileSha256": "85987fcf3399cf44f9b56007579b7c2b34bbb8c1cca93fa63f5bebde7e28b9ce"
+    },
+    "mosswood-guardian-north": {
+      "rect": [
+        128,
+        0,
+        128,
+        128
+      ],
+      "anchor": [
+        60.905,
+        123.393
+      ],
+      "bodyPixels": 118.786,
+      "sourceDimensions": [
+        1024,
+        1024
+      ],
+      "sourceAnchorEstimate": [
+        512,
+        800
+      ],
+      "sourceContact": [
+        511.0,
+        799
+      ],
+      "sourceSha256": "1b4338222e3d5982effd4f3f364cfe0c3cad807ed5b2a083bf6b2b53501c974e",
+      "derivativeTileSha256": "a154c8bc49f55ac247c53377a869c1a98be76ecb22d06dcde0417ab75cb913e8"
+    },
+    "mosswood-guardian-south": {
+      "rect": [
+        256,
+        0,
+        128,
+        128
+      ],
+      "anchor": [
+        65.212,
+        123.189
+      ],
+      "bodyPixels": 118.784,
+      "sourceDimensions": [
+        1024,
+        1024
+      ],
+      "sourceAnchorEstimate": [
+        512,
+        800
+      ],
+      "sourceContact": [
+        507.0,
+        799
+      ],
+      "sourceSha256": "d6c3cafda2e1cae1a97767ebdde233aa35d0064424cb73f448b553d214e29ee7",
+      "derivativeTileSha256": "973f74c02e2ae734744258f9eef3dcde620e65d8462a772a5242892ae5466f0f"
+    },
+    "mosswood-guardian-west": {
+      "rect": [
+        384,
+        0,
+        128,
+        128
+      ],
+      "anchor": [
+        35.222,
+        123.394
+      ],
+      "bodyPixels": 118.788,
+      "sourceDimensions": [
+        1024,
+        1024
+      ],
+      "sourceAnchorEstimate": [
+        512,
+        800
+      ],
+      "sourceContact": [
+        481.0,
+        799
+      ],
+      "sourceSha256": "9abac94d7ea391da465c4a9bb3e1367079167e97d6a31b5b6958e3f716f39739",
+      "derivativeTileSha256": "441442131e55cb3a4790c33d77a52a3d70fa0c1cb4259811123c09c86812a989"
+    },
+    "wind-seed-north": {
+      "rect": [
+        384,
+        128,
+        96,
+        96
+      ],
+      "anchor": [
+        48.0,
+        90.69
+      ],
+      "bodyPixels": 85.759,
+      "sourceDimensions": [
+        1024,
+        1024
+      ],
+      "sourceAnchorEstimate": [
+        512,
+        800
+      ],
+      "sourceContact": [
+        512,
+        800
+      ],
+      "sourceSha256": "ac87021dbb677bd672cac3210ded201bd5fc9c53048cfad9bcd8328a8a23c907",
+      "derivativeTileSha256": "b8397b6ea997ed19b0ab89378431ac84845afd7c295a57ab6fb3af32ce76e007"
+    },
+    "wind-seed-west": {
+      "rect": [
+        0,
+        224,
+        96,
+        96
+      ],
+      "anchor": [
+        39.673,
+        91.679
+      ],
+      "bodyPixels": 87.036,
+      "sourceDimensions": [
+        1024,
+        1024
+      ],
+      "sourceAnchorEstimate": [
+        512,
+        800
+      ],
+      "sourceContact": [
+        486,
+        800
+      ],
+      "sourceSha256": "85e5fcb6250b627336c48559ec7d108bc752438263f3f35c494730c873e98326",
+      "derivativeTileSha256": "3594d8734b20ff7a8fb121aea84205ddd602ffe225324fdddedb07c5c825b9e9"
+    }
+  },
+  "rejected": {
+    "wind-seed-east": {
+      "reason": "wind ribbon clipped at source quadrant boundary",
+      "runtimeFrame": "wind-seed-west",
+      "flipX": true
+    },
+    "wind-seed-south": {
+      "reason": "wind ribbon clipped at source quadrant boundary",
+      "runtimeFrame": "wind-seed-west",
+      "flipX": false
+    }
+  }
+}

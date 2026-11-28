@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repository": "hotblakt/three-realms-english-quest",
-  "updatedAt": "2026-11-28T09:29:50.173Z",
+  "updatedAt": "2026-11-28T13:26:54.653Z",
   "stable": {
     "label": "霧竹林 2.0",
     "commit": "62e590f665781822ac48bf691e6507f920bf6b68",
@@ -971,17 +971,28 @@
           "kind": "reported",
           "ref": "pr:43",
           "label": "製作人 iPhone Safari 體驗 3/5，森林移動、過橋、疾風外觀與跟隨、撤退回程通過；揮劍、閃避辨識與遭遇探索待改"
+        },
+        {
+          "kind": "reported",
+          "ref": "pr:44",
+          "label": "製作人 iPhone Safari Combat Experience 1.0 功能 6/6，整體 3/5"
+        },
+        {
+          "kind": "repository",
+          "ref": "docs/forest-v3-production-plan.md",
+          "label": "三敵造型已獲核准；固定提交 c11edc448fc303398c01f16da457660e270aba86 的交付已核對，執行期與動畫待驗收"
         }
       ],
       "blockers": [],
       "nextAction": {
         "role": "Producer",
-        "label": "複驗霧竹林戰鬥體驗",
-        "prompt": "請從 7D-3 候選的全新 Alpha 存檔，以 iPhone Safari 走到石燈小徑，確認探索與戰鬥中的揮劍、閃避及竹芽試煉提示。"
+        "label": "以 iPhone Safari 驗收三種敵人的場上辨識",
+        "prompt": "請在同一 8A-2 候選版本看竹芽、風籽、苔木守衛，優先檢查竹冠下輪廓、近戰預警及守衛可攻擊時的提示。"
       },
       "limitations": [
-        "揮劍回饋、閃避視覺及遭遇可發現性需以 7D-3 候選複驗",
-        "疾風靜態外觀與比例通過；動畫及 iPhone／iPad 候選驗收仍待辦"
+        "Combat Experience 1.0 功能驗收通過，整體體驗 3/5",
+        "三敵造型已核准，執行期外觀與正式動畫仍需分開驗收",
+        "疾風靜態外觀及比例已獲核准，動畫待驗收"
       ],
       "status": "awaiting_review",
       "id": "forest-v3-scene-integration",
@@ -1517,6 +1528,70 @@
         "deploymentSeconds": null
       },
       "quality": "fail"
+    },
+    {
+      "id": "pr44-iphone-combat-acceptance",
+      "task": "forest-v3-scene-integration",
+      "attempt": 3,
+      "revision": 1,
+      "commit": "8aec2d494bd849fca4432331dd007f70140cf228",
+      "pr": 44,
+      "scope": "Combat Experience 1.0 六項功能驗收",
+      "evidence": {
+        "kind": "reported",
+        "ref": "pr:44",
+        "label": "製作人 iPhone Safari Combat Experience 1.0 功能 6/6，整體 3/5"
+      },
+      "metrics": {
+        "totalSeconds": null,
+        "engineeringSeconds": null,
+        "testingSeconds": null,
+        "waitingSeconds": null,
+        "retrySeconds": null,
+        "humanSeconds": null,
+        "paidCredits": null,
+        "costUsd": null,
+        "assetAccepted": null,
+        "assetReviewed": null,
+        "firstPassAccepted": null,
+        "firstPassReviewed": null,
+        "reworked": null,
+        "verificationSeconds": null,
+        "deploymentSeconds": null
+      },
+      "quality": "pass"
+    },
+    {
+      "id": "forest-enemy-v001-source-verification",
+      "task": "forest-v3-scene-integration",
+      "attempt": 4,
+      "revision": 1,
+      "commit": null,
+      "pr": null,
+      "scope": "8A-2 核對來源、實作與候選本機驗證",
+      "evidence": {
+        "kind": "repository",
+        "ref": "docs/forest-v3-production-plan.md",
+        "label": "三敵造型已獲核准；固定提交 c11edc448fc303398c01f16da457660e270aba86 的交付已核對，執行期與動畫待驗收"
+      },
+      "metrics": {
+        "totalSeconds": 739,
+        "engineeringSeconds": null,
+        "testingSeconds": null,
+        "waitingSeconds": null,
+        "retrySeconds": null,
+        "humanSeconds": 0,
+        "paidCredits": 0,
+        "costUsd": 0,
+        "assetAccepted": 10,
+        "assetReviewed": 12,
+        "firstPassAccepted": null,
+        "firstPassReviewed": null,
+        "reworked": null,
+        "verificationSeconds": null,
+        "deploymentSeconds": null
+      },
+      "quality": "pass"
     }
   ]
 }

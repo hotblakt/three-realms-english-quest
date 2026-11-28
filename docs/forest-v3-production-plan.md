@@ -74,3 +74,7 @@ graph TD
 ## 7D-1 試玩交接
 
 製作人已核准整合契約與隔離試玩。Batch 002 的四份交付已核對，實機驗收另行追蹤。最新候選入口、測試、來源與交接動作見 [霧竹林 3.0 Alpha 交接](production/forest-v3-alpha-handoff.md)。
+
+## 8A-2 敵人視覺候選
+
+Combat Experience 1.0 的 iPhone Safari 功能驗收為 6/6，整體體驗 3/5。製作人核准三個敵人的原始造型。圖集核驗、方向備援、實際渲染與候選效能見 [敵人視覺交接](production/forest-enemy-visuals.md)。新的執行期外觀及正式動畫各自待驗收。
