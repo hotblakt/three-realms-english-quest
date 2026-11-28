@@ -1,0 +1,45 @@
+{
+  "scope": "one scripted continuous browser run per version; Chromium Canvas 852x393",
+  "runs": {
+    "pr45": {
+      "clockMs": 2300,
+      "damageReceived": 1,
+      "combo": [
+        1,
+        1
+      ],
+      "counters": 0,
+      "ultimate": 0,
+      "inputToFeedbackMs": [
+        1.199999988079071,
+        141.4000000357628
+      ],
+      "frameP95Ms": 58.30000001192093,
+      "frameCount": 78,
+      "voicePeak": 0,
+      "signalPeak": 0,
+      "enemyWarnings": 2
+    },
+    "candidate": {
+      "clockMs": 2528,
+      "damageReceived": 1,
+      "combo": [
+        1,
+        2,
+        3
+      ],
+      "counters": 0,
+      "ultimate": 0,
+      "inputToFeedbackMs": [
+        1.2999999523162842,
+        0.5,
+        2.5
+      ],
+      "frameP95Ms": 53.60000002384186,
+      "frameCount": 93,
+      "voicePeak": 6,
+      "signalPeak": 0.0685942992568016,
+      "enemyWarnings": 2
+    }
+  }
+}

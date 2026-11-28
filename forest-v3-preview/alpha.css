@@ -23,3 +23,14 @@ body.forest-alpha .forest-hud { max-width: min(50vw, 32rem); }
   left: max(.5rem, env(safe-area-inset-left));
   border-inline-start: 2px solid #ffbf72;
 }
+#alpha-hud .alpha-audio-options {
+  pointer-events: auto;
+  grid-column: 1 / -1;
+  justify-self: end;
+  background: #152c27ef;
+  border-radius: .5rem;
+  padding: 0 .6rem;
+}
+.alpha-audio-options summary { display: list-item; min-height: 44px; align-content: center; cursor: pointer; }
+.alpha-audio-options label { display: flex; align-items: center; min-height: 44px; gap: .6rem; }
+.alpha-audio-options input { max-width: 26vw; }

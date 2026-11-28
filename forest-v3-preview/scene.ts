@@ -1,3 +1,5 @@
+import { ForestAudio, soundsForEvent } from './audio';
+import { combatV2Enemies, combatV2Encounters, swordStages, ultimate } from '../src/forest-v3/domain/combatV2';
 import { CombatFeedback, explorationSwordInterval } from './combatFeedback';
 import type Phaser from 'phaser';
 import { Encounter, type EntryRequest } from '../src/forest-v3/domain/encounter';
@@ -49,6 +51,13 @@ export function alphaScene(Base: ForestClass): ForestClass {
     private readonly save = new AlphaSave();
     private progress = initialProgress();
     private active?: EncounterId;
+    private readonly audio = new ForestAudio();
+    private readonly v2 = new URLSearchParams(location.search).get('combat') !== 'baseline';
+    private ultimateButton!: HTMLButtonElement;
+    private combatStatus!: HTMLOutputElement;
+    private ultimateQueued = false;
+    private ultimateKey!: Phaser.Input.Keyboard.Key;
+    private ultimateHeld = false;
     private combatFeedback!: CombatFeedback;
     private readonly encounterPreviews = new Map<EncounterId, {
       sign: Phaser.GameObjects.Text;
@@ -66,10 +75,12 @@ export function alphaScene(Base: ForestClass): ForestClass {
     private readonly geometry = forestGeometry(() => this.active ? encounterAreas[this.active].bounds : undefined,
       p => this.cameras.main.worldView.contains(p.x, p.y));
     private readonly encounter = new Encounter({
+      combatV2: this.v2,
+      encounters: this.v2 ? combatV2Encounters : undefined,
       world: this.geometry, clock: () => performance.now(), attemptId: () => crypto.randomUUID(),
       storage: this.save, slot: alphaSlot,
       fixedAttackFacings: { 'mosswood-guardian:0': guardianGeometry.facing },
-      enemies: { ...enemies, 'mosswood-guardian': { ...enemies['mosswood-guardian'], speed: 0 } },
+      enemies: this.v2 ? combatV2Enemies : { ...enemies, 'mosswood-guardian': { ...enemies['mosswood-guardian'], speed: 0 } },
     });
     private readonly hayate = new Hayate(this.geometry, () => performance.now());
     private readonly recruitment = new Recruitment();
@@ -101,6 +112,12 @@ export function alphaScene(Base: ForestClass): ForestClass {
       const panel = element<HTMLElement>('aside', document.body);
       panel.id = 'alpha-hud';
       panel.setAttribute('aria-label', '試玩冒險狀態');
+      this.setupAudio(panel);
+      this.ultimateKey = this.input.keyboard!.addKey('L');
+      this.ultimateButton = button(panel, '風之奧義', () => { this.ultimateQueued = true; });
+      this.ultimateButton.hidden = true;
+      this.combatStatus = element<HTMLOutputElement>('output', panel);
+      this.combatStatus.hidden = true;
       this.health = element<HTMLOutputElement>('output', panel, '霧竹林 3.0 試玩版');
       this.health.setAttribute('aria-live', 'off');
       this.saveStatus = element<HTMLOutputElement>('output', panel);
@@ -123,10 +140,12 @@ export function alphaScene(Base: ForestClass): ForestClass {
         window.speechSynthesis?.cancel();
         this.cast = false;
         this.controls.reset();
+        this.ultimateQueued = false;
+        this.audio.suspend();
         this.encounter.pause();
         this.combatFeedback?.clear();
       };
-      const resume = () => this.encounter.resume();
+      const resume = () => { this.encounter.resume(); this.audio.resume(); };
       document.addEventListener('visibilitychange', () => document.hidden ? pause() : resume(), { signal: this.lifecycle.signal });
       window.addEventListener('blur', pause, { signal: this.lifecycle.signal });
       window.addEventListener('focus', resume, { signal: this.lifecycle.signal });
@@ -137,6 +156,7 @@ export function alphaScene(Base: ForestClass): ForestClass {
         this.game.events.off('resume', resume);
         pause();
         this.lifecycle.abort();
+        this.audio.destroy();
         panel.remove();
         this.dialogue?.remove();
       });
@@ -172,6 +192,31 @@ export function alphaScene(Base: ForestClass): ForestClass {
       });
     }
 
+    private setupAudio(panel: HTMLElement) {
+      if (!this.v2) return;
+      const options = element('details', panel);
+      options.className = 'alpha-audio-options';
+      element('summary', options, '聲音');
+      const enabled = this.audio.preferences;
+      for (const [key, title] of [['music', '音樂'], ['sfx', '音效']] as const) {
+        const label = element('label', options, title);
+        const input = element<HTMLInputElement>('input', label);
+        input.type = 'range';
+        input.min = '0'; input.max = '1'; input.step = '.05';
+        input.value = String(enabled[key]);
+        input.addEventListener('input', () => this.audio.set({ [key]: Number(input.value) }));
+      }
+      const label = element('label', options, '靜音');
+      const mute = element<HTMLInputElement>('input', label);
+      mute.type = 'checkbox'; mute.checked = enabled.mute;
+      mute.addEventListener('change', () => this.audio.set({ mute: mute.checked }));
+      const activate = () => { void this.audio.unlock(); };
+      const listener = { signal: this.lifecycle.signal };
+      document.addEventListener('pointerdown', activate, listener);
+      document.addEventListener('pointerup', activate, listener);
+      document.addEventListener('keydown', activate, listener);
+    }
+
     private async loadCompanion() {
       try {
         const signal = this.lifecycle.signal;
@@ -203,6 +248,9 @@ export function alphaScene(Base: ForestClass): ForestClass {
 
     protected override moveForestPlayer(direction: Phaser.Math.Vector2, now: number): boolean {
       const sword = this.controls.consume('attack');
+      const burst = this.ultimateQueued || (this.ultimateKey.isDown && !this.ultimateHeld);
+      this.ultimateHeld = this.ultimateKey.isDown;
+      this.ultimateQueued = false;
       const k = this.castKey.isDown && !this.castHeld;
       this.castHeld = this.castKey.isDown;
       const blade = this.cast || k;
@@ -224,13 +272,14 @@ export function alphaScene(Base: ForestClass): ForestClass {
           this.showAction('閃避後可揮劍', now + 240);
         }
         if (dodgeStarted) {
+          this.audio.play('dodge');
           this.exploreDodgeUntil = now + tuning.dodgeDuration;
           this.showAction('閃避・回復中', now + tuning.dodgeCooldown);
         }
         return dodgeStarted;
       }
       const dodge = this.controls.consume('dodge');
-      this.encounter.update({ move: direction, sword, dodge, windBlade: blade });
+      this.encounter.update({ move: direction, sword, dodge, windBlade: blade, ultimate: burst });
       this.placePlayer(this.encounter.playerPosition);
       let dodgeStarted = false;
       let swordStarted = false;
@@ -259,10 +308,12 @@ export function alphaScene(Base: ForestClass): ForestClass {
       this.actionStatus.hidden = false;
     }
 
-    private swing(origin: Point, facing: Point, now: number) {
-      this.combatFeedback.slash(origin, facing, now);
-      this.swordReadyAt = now + explorationSwordInterval;
-      this.showAction('揮劍・收招中', this.swordReadyAt);
+    private swing(origin: Point, facing: Point, now: number, stage?: number) {
+      this.combatFeedback.slash(origin, facing, now, stage);
+      const strike = stage ? swordStages[stage - 1] : undefined;
+      this.swordReadyAt = now + (strike ? strike.windup + strike.active + strike.recovery : explorationSwordInterval);
+      this.showAction(stage === 3 ? '三連斬・終擊' : stage === 2 ? '二連斬' : '揮劍・收招中', this.swordReadyAt);
+      if (!this.active) this.audio.play('slash');
     }
 
     private castHeld = false;
@@ -335,6 +386,7 @@ export function alphaScene(Base: ForestClass): ForestClass {
         return;
       }
       this.active = id;
+      this.audio.setMode(id === 'mosswood-guardian' ? 'guardian' : 'combat');
       this.flashAt.clear();
       this.enemyAim.clear();
       this.settlementAttempted = false;
@@ -356,6 +408,7 @@ export function alphaScene(Base: ForestClass): ForestClass {
       for (const bolt of this.bolts.values()) bolt.destroy();
       this.bolts.clear();
       this.active = undefined;
+      this.audio.setMode('forest');
       this.bossStatus.hidden = true;
       this.combatFeedback.clear();
       this.flashAt.clear();
@@ -374,6 +427,12 @@ export function alphaScene(Base: ForestClass): ForestClass {
         : `風印 ${this.progress.seals}　${this.progress.companion.collected ? '疾風・羈絆 ' + this.progress.companion.bondStage : '探索霧竹林'}`;
       if (this.health.textContent !== info) this.health.textContent = info;
       this.retreat.hidden = !this.active;
+      this.combatStatus.hidden = !this.v2 || hud.phase !== 'active';
+      const status = (hud.counterDeadline ? (this.progress.companion.collected ? '疾風提醒・可反擊' : '可反擊') : hud.dodgeReady ? '可閃避' : '閃避回復')
+        + `　連斬 ${hud.comboStage ?? 0}／3　`
+        + (hud.ultimateSpent ? '奧義已用' : `奧義 ${hud.ultimateCharge ?? 0}／${ultimate.charge}`);
+      if (this.combatStatus.textContent !== status) this.combatStatus.textContent = status;
+      this.ultimateButton.hidden = !this.v2 || hud.phase !== 'active' || hud.ultimateCharge !== ultimate.charge;
       this.retry.hidden = !this.active || !['failed', 'settlement'].includes(hud.phase);
       this.retry.textContent = hud.phase === 'settlement' ? '重試儲存' : '再挑戰';
       this.retreat.textContent = hud.phase === 'cleared' ? '離開試煉' : '安全撤退';
@@ -426,7 +485,7 @@ export function alphaScene(Base: ForestClass): ForestClass {
       if (near(p, safeAnchors['west-chest-interact'].point, 33)) {
         if (this.progress.treasures.includes('west-chest')) return '已取得瀑布寶藏。走原路回岔路。';
         if (pressed) void this.commit({ kind: 'treasure', landmarkId: 'west-chest' }).then(ok => {
-          if (ok) this.chestArt.setTexture('chest-open');
+          if (ok) { this.chestArt.setTexture('chest-open'); this.audio.play('treasure'); }
         });
         return '發現藏在瀑布小徑的寶箱！按「互動」。';
       }
@@ -474,6 +533,8 @@ export function alphaScene(Base: ForestClass): ForestClass {
     private async discoverCompanion() {
       if (!this.progress.companion.discovered && !await this.commit(this.recruitment.discover(true, true))) return;
       if (!this.recruitment.begin(companionSnapshot(this.progress, Boolean(this.companion)), true, true)) return;
+      this.audio.setSpeech(true);
+      let joined = false;
       const dialogue = element<HTMLDialogElement>('dialog', document.body);
       this.dialogue = dialogue;
       dialogue.id = 'alpha-practice';
@@ -500,6 +561,7 @@ export function alphaScene(Base: ForestClass): ForestClass {
       const finish = async (mode: EnglishCompletion) => {
         this.speechSession?.abort();
         if (await this.commit(this.recruitment.complete(mode))) {
+          joined = true;
           this.paws = safeAnchors['hayate-side'].point;
           dialogue.close();
         } else {
@@ -537,6 +599,8 @@ export function alphaScene(Base: ForestClass): ForestClass {
       this.controls.reset();
       if (this.input.keyboard) this.input.keyboard.enabled = false;
       dialogue.addEventListener('close', () => {
+        this.audio.setSpeech(false);
+        if (joined) this.audio.play('recruit');
         if (this.input.keyboard) this.input.keyboard.enabled = true;
         this.speechSession?.abort();
         window.speechSynthesis?.cancel();
@@ -626,6 +690,9 @@ export function alphaScene(Base: ForestClass): ForestClass {
 
     private renderEvent(event: CombatEvent, now: number) {
       this.hayate.consume(companionSnapshot(this.progress, Boolean(this.companion)), event);
+      if (this.v2) for (const sound of soundsForEvent(event)) this.audio.play(sound);
+      if (event.type === 'PerfectDodge') this.showAction('完美閃避・留意反擊', now + 550);
+      if (event.type === 'CounterLanded') this.showAction('反擊命中', now + 360);
       if (event.type === 'AttackTelegraphed' || event.type === 'HitWindowOpened') {
         const warning = event.type === 'AttackTelegraphed';
         if (event.sourceId === 'player' && warning) return;
@@ -640,13 +707,30 @@ export function alphaScene(Base: ForestClass): ForestClass {
       } else if (event.type === 'HitResolved' && event.result === 'hit') {
         const target = event.targetId === 'player' ? this.player.body.center
           : this.encounter.enemyState.find(enemy => enemy.id === event.targetId)?.position;
-        if (target) {
+        if (target && event.hpDelta < 0) {
+          const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const number = this.add.text(target.x, target.y - 31, String(-event.hpDelta), {
+            color: event.targetId === 'player' ? '#ffb6ab' : '#fff6cb', fontSize: '16px', stroke: '#172d24', strokeThickness: 4,
+          }).setOrigin(.5).setDepth(1302);
+          if (reduced) this.time.delayedCall(290, () => number.destroy());
+          else this.tweens.add({ targets: number, y: number.y - 12, alpha: 0, duration: 290, onComplete: () => number.destroy() });
+          if (!reduced && event.hpDelta <= -2) this.cameras.main.shake(65, .0015);
+          if (!reduced) for (const side of [-1, 1]) {
+            const spark = this.add.circle(target.x, target.y - 18, 2, 0xfde5a1).setDepth(1301);
+            this.tweens.add({ targets: spark, x: target.x + side * 14, y: spark.y - 9, alpha: 0,
+              duration: 130, onComplete: () => spark.destroy() });
+          }
+          if (this.encounter.enemyState.some(foe => foe.id === event.targetId && foe.health === 0)) this.audio.play('defeat');
           if (event.targetId !== 'player') this.flashAt.set(event.targetId, now + 120);
           const flash = this.add.circle(target.x, target.y - 14, 11, 0xffeead, .85).setDepth(target.y + 2);
           this.time.delayedCall(95, () => flash.destroy());
         }
       } else if (event.type === 'ActionStarted') {
-        if (event.action === 'sword') this.swing(event.origin, event.facing, now);
+        if (event.action === 'sword') this.swing(event.origin, event.facing, now, event.stage);
+        if (event.action === 'ultimate') {
+          this.combatFeedback.slash(event.origin, event.facing, now, 3);
+          this.showAction('風之奧義', now + 480);
+        }
         if (event.action === 'dodge') {
           this.combatFeedback.startDodge(event.origin, event.facing, now);
           this.showAction('閃避・回復中', now + tuning.dodgeCooldown);
@@ -725,9 +809,13 @@ export function alphaScene(Base: ForestClass): ForestClass {
           this.enemyViews.set(foe.id, view);
         }
         const visual = view.getData('visual') as EnemyVisual;
-        const hit = now < (this.flashAt.get(foe.id) ?? 0);
+        const flashUntil = this.flashAt.get(foe.id) ?? 0;
+        const hit = now < flashUntil;
+        const impactTime = flashUntil - 120;
+        const poseNow = hit && now < impactTime + 36 ? impactTime : now;
         const aim = kind === 'mosswood-guardian' ? 'east' : this.enemyAim.get(foe.id);
-        visual.draw(foe.position, foe.phase, foe.health, now, hit, this.heroHeight, aim);
+        visual.draw(foe.position, foe.phase, foe.health, poseNow, hit, this.heroHeight, aim, false,
+          (this.v2 ? combatV2Enemies : enemies)[kind].health);
         if (kind === 'mosswood-guardian' && foe.health > 0) {
           const label = `苔木守衛 ${foe.health}／${enemies[kind].health}${foe.phase === 'recovery' ? '・核心可攻擊' : ''}`;
           if (this.bossStatus.textContent !== label) this.bossStatus.textContent = label;

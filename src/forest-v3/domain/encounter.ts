@@ -1,3 +1,4 @@
+import { swordStages, comboBufferMs, comboContinuationMs, perfectDodgeMs, ultimate, guardianWarning } from './combatV2.ts';
 import { add, distance, scale, south, sub, unit, zero } from './contracts.ts';
 import type {
   Actor, ArenaEntry, AttackWindow, Clock, CombatEvent, CombatPayload, EventPayloads, HudState, Phase,
@@ -12,6 +13,7 @@ import type { EncounterDefinition, EnemyDefinition } from './tuning.ts';
 
 export interface EncounterOptions {
   clock: Clock;
+  combatV2?: boolean;
   world: WorldGeometry;
   storage: RewardStorage;
   slot: string;
@@ -27,7 +29,7 @@ export interface EntryRequest extends ArenaEntry {
   practice?: boolean;
   assisted?: boolean;
 }
-type Action = { kind: 'sword' | 'windBlade'; window: AttackWindow; recoveryUntil: number; released: boolean; spiritAwarded: boolean };
+type Action = { kind: 'sword' | 'windBlade' | 'ultimate'; damage: number; chargeAwarded?: boolean; window: AttackWindow; recoveryUntil: number; released: boolean; spiritAwarded: boolean };
 type Projectile = { window: AttackWindow; position: Point; travelled: number; owner?: Enemy };
 type Contact = { window: AttackWindow; target: Actor; damage: number; sword?: Action };
 
@@ -53,13 +55,18 @@ export class Encounter {
   private health: number = tuning.health;
   private spirit: number = tuning.startingSpirit;
   private evadeUntil = 0;
+  private comboStage = 0;
+  private comboUntil = 0;
+  private charge = 0;
+  private ultimateUsed = false;
+  private perfectAwarded = false;
   private dodgeReady = 0;
   private windReady = 0;
   private damageReady = 0;
   private hurtUntil = 0;
   private action?: Action;
   private counter?: { windowId: string; sourceId: string; deadline: number };
-  private buffer?: { kind: 'sword' | 'windBlade' | 'dodge'; until: number };
+  private buffer?: { kind: Action['kind'] | 'dodge'; until: number };
   private projectiles: Projectile[] = [];
   private hits = new Map<string, Set<string>>();
   private pending?: Promise<TransactionResult>;
@@ -87,6 +94,10 @@ export class Encounter {
       windBladeReady: unlocked && this.spirit >= tuning.windCost && this.time >= this.windReady,
       dodgeReady: this.time >= this.dodgeReady, dodgeReadyAt: this.dodgeReady, windBladeReadyAt: this.windReady,
       counterDeadline: this.counter?.deadline,
+      ...(this.options.combatV2 ? {
+        comboStage: this.time <= this.comboUntil ? this.comboStage : 0,
+        ultimateCharge: this.ultimateUsed ? 0 : this.charge, ultimateSpent: this.ultimateUsed,
+      } : {}),
       practice: Boolean(this.entry?.practice),
     };
   }
@@ -138,6 +149,8 @@ export class Encounter {
     this.time = this.seq = this.nextAttack = this.firstEnemy = this.resumeUntil = 0;
     this.wall = this.options.clock();
     this.evadeUntil = this.dodgeReady = this.windReady = this.damageReady = this.hurtUntil = 0;
+    this.comboStage = this.comboUntil = this.charge = 0;
+    this.ultimateUsed = this.perfectAwarded = false;
     this.health = tuning.health;
     this.spirit = tuning.startingSpirit;
     this.facing = south;
@@ -178,6 +191,8 @@ export class Encounter {
     this.entry = undefined;
     this.foes = [];
     this.player.position = point;
+    this.comboStage = this.comboUntil = this.charge = 0;
+    this.ultimateUsed = this.perfectAwarded = false;
     this.health = tuning.health;
     this.spirit = Math.max(this.spirit, tuning.startingSpirit);
     return { ...point };
@@ -201,41 +216,51 @@ export class Encounter {
       this.step(input.move);
     }
     if (this.phase !== 'active') return;
-    const kind = input.dodge ? 'dodge' : input.sword ? 'sword' : input.windBlade ? 'windBlade' : undefined;
+    const kind = input.dodge ? 'dodge' : input.ultimate && this.options.combatV2 ? 'ultimate'
+      : input.sword ? 'sword' : input.windBlade ? 'windBlade' : undefined;
     if (!kind) return;
     const direction = unit(input.move);
     if (distance(direction, zero) > 0 && this.time >= this.evadeUntil) this.facing = direction;
     if (this.tryAction(kind, distance(direction, zero) > 0)) this.buffer = undefined;
-    else if ((kind !== 'windBlade' || this.progress?.chapterWindBlade) &&
-      (kind === 'dodge' || this.buffer?.kind !== 'dodge')) this.buffer = { kind, until: this.time + tuning.buffer };
+    else if (kind !== 'ultimate' && (kind !== 'windBlade' || this.progress?.chapterWindBlade) &&
+      (kind === 'dodge' || this.buffer?.kind !== 'dodge')) this.buffer = { kind, until: this.time + (this.options.combatV2 && kind === 'sword' ? comboBufferMs : tuning.buffer) };
   }
 
   private tryAction(kind: Action['kind'] | 'dodge', directed: boolean): boolean {
     const now = this.time;
     if (now < this.evadeUntil) return false;
     if (kind === 'dodge') {
-      if (now < this.dodgeReady || (this.action?.kind === 'sword' && this.action.released && now < this.action.window.closesAt)) return false;
+      if (now < this.dodgeReady || (this.action && this.action.kind !== 'windBlade' && this.action.released && now < this.action.window.closesAt)) return false;
       this.cancelAction();
       this.dodgeReady = now + tuning.dodgeCooldown;
       this.evadeUntil = now + tuning.dodgeDuration;
       this.dodgeFacing = this.facing;
+      this.perfectAwarded = false;
+      this.comboStage = this.comboUntil = 0;
     } else {
       if (this.action || now < this.hurtUntil || (kind === 'windBlade' && !this.hud.windBladeReady)) return false;
       const wind = kind === 'windBlade';
+      const burst = kind === 'ultimate';
+      if (burst && (this.ultimateUsed || this.charge < ultimate.charge)) return false;
+      const v2Sword = kind === 'sword' && this.options.combatV2;
+      if (v2Sword) this.comboStage = this.time <= this.comboUntil ? this.comboStage % 3 + 1 : 1;
+      else this.comboStage = this.comboUntil = 0;
+      const strike = burst ? ultimate : v2Sword ? swordStages[this.comboStage - 1] : undefined;
       const facing = !wind && !directed ? this.aimSword() : this.facing;
-      const opensAt = now + (wind ? tuning.windWindup : tuning.swordWindup);
+      const opensAt = now + (wind ? tuning.windWindup : strike?.windup ?? tuning.swordWindup);
       const range = this.progress?.rune ? tuning.runeRange : tuning.windRange;
-      const closesAt = opensAt + (wind ? Math.ceil(range * 1000 / tuning.windSpeed) : tuning.swordActive);
+      const closesAt = opensAt + (wind ? Math.ceil(range * 1000 / tuning.windSpeed) : strike?.active ?? tuning.swordActive);
       const window: AttackWindow = {
-        attackId: `attack-${++this.nextAttack}`, sourceId: this.player.id,
-        origin: this.player.position, facing, opensAt, closesAt,
+        attackId: `attack-${++this.nextAttack}`, sourceId: this.player.id, origin: this.player.position, facing, opensAt, closesAt,
         shape: wind ? { kind: 'projectile', range, halfWidth: tuning.windHalfWidth, speed: tuning.windSpeed }
-          : { kind: 'sector', range: tuning.swordRange, degrees: tuning.swordDegrees },
+          : { kind: 'sector', range: strike?.range ?? tuning.swordRange, degrees: strike?.degrees ?? tuning.swordDegrees },
       };
-      this.action = { kind, window, released: false, spiritAwarded: false,
-        recoveryUntil: wind ? opensAt + tuning.windRecovery : closesAt + tuning.swordRecovery };
+      const recoveryUntil = wind ? opensAt + tuning.windRecovery : closesAt + (strike?.recovery ?? tuning.swordRecovery);
+      if (v2Sword) this.comboUntil = recoveryUntil + comboContinuationMs;
+      this.action = { kind, window, released: false, spiritAwarded: false, recoveryUntil, damage: strike?.damage ?? 1 };
     }
-    this.emit({ type: 'ActionStarted', action: kind, origin: this.player.position, facing: this.action?.window.facing ?? this.facing });
+    this.emit({ type: 'ActionStarted', action: kind, origin: this.player.position, facing: this.action?.window.facing ?? this.facing,
+      ...(kind === 'sword' && this.options.combatV2 ? { stage: this.comboStage } : {}) });
     return true;
   }
 
@@ -258,7 +283,7 @@ export class Encounter {
     const dodging = now - 1 < this.evadeUntil;
     if (now >= this.evadeUntil && directed) this.facing = direction;
     if (this.counter && now >= this.counter.deadline) this.endCounter();
-    if (this.action?.kind === 'sword' && now === this.action.window.closesAt) this.close(this.action.window, 'complete');
+    if (this.action && this.action.kind !== 'windBlade' && now === this.action.window.closesAt) this.close(this.action.window, 'complete');
     if (this.action && now >= this.action.recoveryUntil) this.action = undefined;
     if (this.buffer) {
       if (now > this.buffer.until || this.tryAction(this.buffer.kind, directed)) this.buffer = undefined;
@@ -309,16 +334,17 @@ export class Encounter {
       action.released = true;
       window.origin = this.player.position;
       this.emit({ type: 'HitWindowOpened', ...window });
+      if (action.kind === 'ultimate') this.ultimateUsed = true;
       if (action.kind === 'windBlade') {
         this.spirit -= tuning.windCost;
         this.windReady = this.time + tuning.windCooldown;
         this.projectiles.push({ window, position: window.origin, travelled: 0 });
       }
     }
-    if (action.kind !== 'sword' || !action.released) return;
+    if (action.kind === 'windBlade' || !action.released) return;
     if (this.time >= window.closesAt || window.shape.kind === 'projectile') return;
     for (const target of this.foes) {
-      if (target.health > 0 && this.overlaps(window, this.player.position, target)) contacts.push({ window, target, damage: 1, sword: action });
+      if (target.health > 0 && this.overlaps(window, this.player.position, target)) contacts.push({ window, target, damage: action.damage, sword: action.kind === 'sword' ? action : undefined });
     }
   }
 
@@ -351,7 +377,8 @@ export class Encounter {
     foe.attackCount++;
     const next = enemyAttack(foe);
     const warning = foe.attackCount === 1 ? this.definition!.firstWarning ?? next.warning : next.warning;
-    const opensAt = now + warning + (this.entry!.assisted ? tuning.assistWarning : 0);
+    const adjusted = this.options.combatV2 && core ? guardianWarning(foe.stage, warning) : warning;
+    const opensAt = now + adjusted + (this.entry!.assisted ? tuning.assistWarning : 0);
     const facing = this.options.fixedAttackFacings?.[foe.id] ?? unit(sub(this.player.position, foe.position));
     foe.action = {
       attackId: `attack-${++this.nextAttack}`, sourceId: foe.id, shape: next.shape, origin: foe.position,
@@ -402,7 +429,13 @@ export class Encounter {
     if (target.id === this.player.id) {
       if (this.time < this.evadeUntil) {
         result = 'dodge';
-        if (!this.counter && this.foes.some(foe => foe.id === window.sourceId && foe.health > 0)) {
+        const perfect = this.options.combatV2 && !this.perfectAwarded && this.time < this.evadeUntil - tuning.dodgeDuration + perfectDodgeMs;
+        if (perfect) {
+          this.perfectAwarded = true;
+          if (!this.ultimateUsed) this.charge = Math.min(ultimate.charge, this.charge + 2);
+          this.emit({ type: 'PerfectDodge', attackId: window.attackId });
+        }
+        if ((!this.options.combatV2 || perfect) && !this.counter && this.foes.some(foe => foe.id === window.sourceId && foe.health > 0)) {
           const deadline = this.time + tuning.counterDuration + (this.entry!.assisted ? tuning.assistCounter : 0);
           this.counter = { windowId: window.attackId, sourceId: window.sourceId, deadline };
           this.emit({ type: 'CounterOffered', windowId: window.attackId, deadline, windBladeReady: this.hud.windBladeReady, safeAnchorId: this.entry!.safeAnchorId });
@@ -413,6 +446,7 @@ export class Encounter {
         this.health += hpDelta;
         this.damageReady = this.time + tuning.damageProtection;
         this.hurtUntil = this.time + tuning.hitRecovery;
+        this.comboStage = this.comboUntil = 0;
         if (!this.action?.released) this.cancelAction();
       }
     } else {
@@ -431,7 +465,12 @@ export class Encounter {
         sword.spiritAwarded = true;
         this.spirit = Math.min(tuning.spiritMax, this.spirit + 1);
       }
+      if (this.options.combatV2 && !this.ultimateUsed && result === 'hit' && sword && !sword.chargeAwarded) {
+        sword.chargeAwarded = true;
+        this.charge = Math.min(ultimate.charge, this.charge + 1);
+      }
       if (counter) {
+        if (this.options.combatV2) this.emit({ type: 'CounterLanded', attackId: window.attackId });
         this.spirit = Math.min(tuning.spiritMax, this.spirit + 1);
         this.endCounter();
       }
@@ -460,7 +499,7 @@ export class Encounter {
   private cancelAction(): void {
     if (this.action) {
       const { window, released, kind } = this.action;
-      if (!released || (kind === 'sword' && this.time < window.closesAt)) this.close(window, 'cancelled');
+      if (!released || (kind !== 'windBlade' && this.time < window.closesAt)) this.close(window, 'cancelled');
     }
     this.action = undefined;
   }

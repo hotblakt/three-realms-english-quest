@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "scope": "Forest 3.0 Alpha Combat Experience 2.0 and Audio Experience 1.0",
+  "source": "forest-v3-preview/audio.ts",
+  "provenance": "Original synthesized frequency envelopes, seeded noise and original note sequences created in the project",
+  "license": "Project-authored source. No third-party audio assets, samples, songs or attributions. Repository terms remain unchanged.",
+  "externalAssets": [],
+  "sfx": ["slash", "follow", "heavy", "hit", "dodge", "perfect", "counter", "wind", "ultimate", "warn", "impact", "defeat", "treasure", "recruit", "reward"],
+  "layers": ["forest melody", "air ambience", "combat pattern", "guardian pattern"],
+  "status": "procedural demo audio for playtesting",
+  "maxOscillatorVoices": 7,
+  "ambienceLoops": 1,
+  "sameCueThrottleSeconds": 0.055,
+  "localPreferences": "three-realms:forest-alpha-audio:v1"
+}
