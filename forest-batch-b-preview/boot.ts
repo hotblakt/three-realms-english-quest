@@ -26,11 +26,12 @@ export type PrepareForestDecoration = (signal: AbortSignal, log: typeof note) =>
 type ForestClass = typeof import('../forest-preview/ForestScene').ForestScene;
 type ExtendForest = (base: ForestClass) => ForestClass;
 
-async function start(prepareDecoration?: PrepareForestDecoration, observe?: ObserveForest, extend?: ExtendForest): Promise<void> {
+async function start(prepareDecoration?: PrepareForestDecoration, observe?: ObserveForest, extend?: ExtendForest, configure?: () => void): Promise<void> {
   note('載入 Phaser 與霧竹林模組');
   const parsed = new DOMParser().parseFromString(template, 'text/html');
   parsed.body.querySelectorAll('script').forEach(script => script.remove());
   document.body.append(...parsed.body.children);
+  configure?.();
   document.querySelector<HTMLAnchorElement>('.forest-back')!.href = `${import.meta.env.BASE_URL}art-workbench/`;
 
   const [
@@ -183,6 +184,6 @@ async function start(prepareDecoration?: PrepareForestDecoration, observe?: Obse
     } },
   });
 }
-export function launchForest(prepareDecoration?: PrepareForestDecoration, observe?: ObserveForest, extend?: ExtendForest): void {
-  start(prepareDecoration, observe, extend).catch(error => fail(`模組或渲染器初始化失敗｜${errorDescription(error)}`));
+export function launchForest(prepareDecoration?: PrepareForestDecoration, observe?: ObserveForest, extend?: ExtendForest, configure?: () => void): void {
+  start(prepareDecoration, observe, extend, configure).catch(error => fail(`模組或渲染器初始化失敗｜${errorDescription(error)}`));
 }

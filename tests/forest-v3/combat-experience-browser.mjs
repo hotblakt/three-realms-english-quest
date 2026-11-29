@@ -10,7 +10,7 @@ await page.route('**/forest-batch-b-preview/boot.ts*',async route=>{
  const body=(await response.text()).replace(/postBoot:\s*\(?game\)?\s*=>\s*\{/,'$& window.testGame = game;');
  await route.fulfill({response,body});
 });
-await page.goto((process.env.FOREST_DEV_ORIGIN??'http://localhost:4180')+'/forest-v3-preview/?renderer=canvas');
+await page.goto((process.env.FOREST_DEV_ORIGIN??'http://localhost:4180')+(process.env.FOREST_ENTRY??'/forest-v3-preview/')+'?renderer=canvas');
 await page.waitForFunction(()=>window.testGame?.scene.getScene('misty-forest')?.loaded);
 const evidence = process.env.FOREST_EVIDENCE_DIR;
 if (evidence) await mkdir(evidence, { recursive:true });
@@ -55,6 +55,21 @@ const move=async (dx,dy,axis,bound)=>{
 const action=(action)=>page.locator('[data-action='+action+']').tap();
 const start=await state();
 assert.equal(start.y,766);
+if (evidence) await page.evaluate(()=>{
+ const stream=window.testGame.canvas.captureStream(15);
+ const recorder=new MediaRecorder(stream,{mimeType:'video/webm'});
+ const chunks=[];
+ window.combatClip={recorder,chunks,stream};
+ const game=window.testGame;
+ game.events.on('postrender',()=>{
+  const scene=game.scene.getScene('misty-forest');
+  if(!window.finisherFrame && scene.encounter.hud.comboStage===3 && scene.combatFeedback.sword.visible) {
+   window.finisherFrame=game.canvas.toDataURL('image/png').split(',')[1];
+  }
+ });
+ recorder.ondataavailable=event=>chunks.push(event.data);
+ recorder.start();
+});
 const effect=key=>page.waitForFunction(key=>{
  const s=window.testGame.scene.getScene('misty-forest');
  return key==='attack' ? s.combatFeedback.sword.visible : s.combatFeedback.ghosts.some(v=>v.visible);
@@ -92,14 +107,7 @@ if(process.env.FOREST_EVIDENCE_DIR) await page.screenshot({path:process.env.FORE
 await action('interact');
 await page.waitForFunction(()=>window.testGame.scene.getScene('misty-forest').active==='lantern-sprout');
 console.log('entered',await state());
-if (evidence) await page.evaluate(()=>{
- const stream=window.testGame.canvas.captureStream(15);
- const recorder=new MediaRecorder(stream,{mimeType:'video/webm'});
- const chunks=[];
- window.combatClip={recorder,chunks,stream};
- recorder.ondataavailable=event=>chunks.push(event.data);
- recorder.start();
-});
+
 {
  await move(0,1,'y',529);
  await tapWithEffect('dodge');
@@ -151,6 +159,8 @@ if (evidence) await page.evaluate(()=>{
   }));
   await writeFile(evidence+'/first-encounter.webm',Buffer.from(raw,'base64'));
   await page.screenshot({path:evidence+'/first-clear.png'});
+  const finisher=await page.evaluate(()=>window.finisherFrame);
+  if(finisher) await writeFile(evidence+'/three-hit-combo.png', Buffer.from(finisher,'base64'));
  }
  if (process.env.FOREST_COMBAT_TELEMETRY) {
   const result=await page.evaluate(()=>{

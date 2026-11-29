@@ -1,0 +1,52 @@
+{
+  "pr46": {
+    "clockMs": 2238,
+    "damageReceived": 1,
+    "combo": [
+      1,
+      2,
+      1,
+      2,
+      3
+    ],
+    "counters": 0,
+    "ultimate": 0,
+    "inputToFeedbackMs": [
+      3.900000000372529,
+      37.399999998509884,
+      6.299999998882413,
+      6,
+      6.599999999627471
+    ],
+    "frameP95Ms": 20.699999999254942,
+    "frameCount": 130,
+    "voicePeak": 7,
+    "signalPeak": 0,
+    "enemyWarnings": 2
+  },
+  "candidate": {
+    "clockMs": 2387,
+    "damageReceived": 1,
+    "combo": [
+      1,
+      2,
+      1,
+      2,
+      3
+    ],
+    "counters": 0,
+    "ultimate": 0,
+    "inputToFeedbackMs": [
+      4.599999999627471,
+      54.70000000111759,
+      4.599999999627471,
+      2.100000001490116,
+      3.300000000745058
+    ],
+    "frameP95Ms": 21.40000000037253,
+    "frameCount": 139,
+    "voicePeak": 7,
+    "signalPeak": 0.06363890320062637,
+    "enemyWarnings": 2
+  }
+}

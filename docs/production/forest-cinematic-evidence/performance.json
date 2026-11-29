@@ -1,0 +1,186 @@
+{
+  "browser": "156.0.8078.79",
+  "conditions": "local Vite, same device and Canvas, iPhone 852×393 DPR3, navigation then reload in same context; no interception; 90 RAF intervals per run; keyboard north 1 s from entrance",
+  "runs": [
+    {
+      "pair": 1,
+      "version": "baseline",
+      "temperature": "cold",
+      "firstSceneMs": 762.5999999996275,
+      "transferredBytes": 12364499,
+      "frames": 90,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999955
+    },
+    {
+      "pair": 1,
+      "version": "baseline",
+      "temperature": "warm",
+      "firstSceneMs": 579,
+      "transferredBytes": 6723493,
+      "frames": 90,
+      "p50": 16.700000000000045,
+      "p95": 16.700000000000045
+    },
+    {
+      "pair": 1,
+      "version": "candidate",
+      "temperature": "cold",
+      "firstSceneMs": 597.3000000007451,
+      "transferredBytes": 12399444,
+      "frames": 90,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999955
+    },
+    {
+      "pair": 1,
+      "version": "candidate",
+      "temperature": "warm",
+      "firstSceneMs": 495.19999999925494,
+      "transferredBytes": 6724693,
+      "frames": 90,
+      "p50": 16.699999999999932,
+      "p95": 16.799999999999955
+    },
+    {
+      "pair": 1,
+      "version": "low",
+      "temperature": "cold",
+      "firstSceneMs": 642.5,
+      "transferredBytes": 12399144,
+      "frames": 90,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000273
+    },
+    {
+      "pair": 1,
+      "version": "low",
+      "temperature": "warm",
+      "firstSceneMs": 510.5,
+      "transferredBytes": 6724693,
+      "frames": 90,
+      "p50": 16.700000000000045,
+      "p95": 16.700000000000273
+    },
+    {
+      "pair": 2,
+      "version": "low",
+      "temperature": "cold",
+      "firstSceneMs": 613.5999999996275,
+      "transferredBytes": 12399144,
+      "frames": 90,
+      "p50": 16.699999999999932,
+      "p95": 16.700000000000273
+    },
+    {
+      "pair": 2,
+      "version": "low",
+      "temperature": "warm",
+      "firstSceneMs": 570,
+      "transferredBytes": 6724693,
+      "frames": 90,
+      "p50": 16.700000000000045,
+      "p95": 16.799999999999955
+    },
+    {
+      "pair": 2,
+      "version": "candidate",
+      "temperature": "cold",
+      "firstSceneMs": 609.3999999985099,
+      "transferredBytes": 12399144,
+      "frames": 90,
+      "p50": 16.699999999999932,
+      "p95": 16.700000000000273
+    },
+    {
+      "pair": 2,
+      "version": "candidate",
+      "temperature": "warm",
+      "firstSceneMs": 545.5999999996275,
+      "transferredBytes": 6724693,
+      "frames": 90,
+      "p50": 16.700000000000045,
+      "p95": 16.700000000000045
+    },
+    {
+      "pair": 2,
+      "version": "baseline",
+      "temperature": "cold",
+      "firstSceneMs": 533.3000000007451,
+      "transferredBytes": 12364199,
+      "frames": 90,
+      "p50": 16.699999999999932,
+      "p95": 16.800000000000068
+    },
+    {
+      "pair": 2,
+      "version": "baseline",
+      "temperature": "warm",
+      "firstSceneMs": 562.1000000014901,
+      "transferredBytes": 6723493,
+      "frames": 90,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000273
+    },
+    {
+      "pair": 3,
+      "version": "candidate",
+      "temperature": "cold",
+      "firstSceneMs": 621.6999999992549,
+      "transferredBytes": 12399144,
+      "frames": 90,
+      "p50": 16.699999999999932,
+      "p95": 16.700000000000273
+    },
+    {
+      "pair": 3,
+      "version": "candidate",
+      "temperature": "warm",
+      "firstSceneMs": 629.0999999996275,
+      "transferredBytes": 6724693,
+      "frames": 90,
+      "p50": 16.699999999999932,
+      "p95": 16.700000000000273
+    },
+    {
+      "pair": 3,
+      "version": "low",
+      "temperature": "cold",
+      "firstSceneMs": 617.7999999988824,
+      "transferredBytes": 12399144,
+      "frames": 90,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999955
+    },
+    {
+      "pair": 3,
+      "version": "low",
+      "temperature": "warm",
+      "firstSceneMs": 575.4000000003725,
+      "transferredBytes": 6724693,
+      "frames": 90,
+      "p50": 16.699999999999932,
+      "p95": 16.700000000000045
+    },
+    {
+      "pair": 3,
+      "version": "baseline",
+      "temperature": "cold",
+      "firstSceneMs": 632.7999999988824,
+      "transferredBytes": 12364199,
+      "frames": 90,
+      "p50": 16.700000000000045,
+      "p95": 16.799999999999955
+    },
+    {
+      "pair": 3,
+      "version": "baseline",
+      "temperature": "warm",
+      "firstSceneMs": 568.5,
+      "transferredBytes": 6723493,
+      "frames": 90,
+      "p50": 16.700000000000045,
+      "p95": 16.700000000000273
+    }
+  ]
+}

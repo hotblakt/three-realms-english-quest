@@ -82,3 +82,7 @@ Combat Experience 1.0 的 iPhone Safari 功能驗收為 6/6，整體體驗 3/5�
 ## 8C-1 戰鬥與音訊候選
 
 PR #45 的部署工作已確認成功。製作人驗收敵人視覺 6/6，畫面 4/5，遊玩 3/5。8B-1 的兩個東向動作候選維持拒收。候選平衡、實際試玩取證、聲音來源和混合動畫策略見 [戰鬥與音訊交接](production/forest-combat-audio-v2.md)。
+
+## 8D-1 電影感視覺基準
+
+PR #46 Pages 工作 46205109734 已確認成功。製作人回報實際遊戲與品質目標仍有明顯差距。新的候選入口只作既有石燈遭遇的可玩構圖、燈光與 HUD 基準，採隔離存檔。[構圖與品質驗證](production/forest-cinematic-benchmark-v2.md)
