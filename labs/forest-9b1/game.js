@@ -1,7 +1,7 @@
-import { Encounter } from './domain/encounter.ts';
-import { combatV2Enemies, combatV2Encounters } from './domain/combatV2.ts';
-import { initialProgress, applyReward } from './domain/progression.ts';
-import { ForestAudio, soundsForEvent } from './audio.ts';
+import { Encounter } from '../../src/forest-v3/domain/encounter.ts';
+import { combatV2Enemies, combatV2Encounters } from '../../src/forest-v3/domain/combatV2.ts';
+import { initialProgress, applyReward } from '../../src/forest-v3/domain/progression.ts';
+import { ForestAudio, soundsForEvent } from '../../forest-v3-preview/audio.ts';
 import { geometry, width, height } from './geometry.js';
 import { prompts, matches, localRecognizer } from './speech.js';
 

@@ -11,7 +11,7 @@ test('9B-1 isolated HTML completes two combat runs with optional speech and rewa
   const folder = mkdtempSync(join(tmpdir(), 'forest-9b1-'));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   const html = join(folder, 'Three-Realms-9B-1.html');
-  execFileSync(process.execPath, [join(lab, 'build.cjs'), html], { stdio: 'pipe' });
+  execFileSync(process.execPath, [join(lab, 'build.cjs'), html, '--verify'], { stdio: 'pipe' });
   const evidence = execFileSync(process.execPath, [join(lab, 'verify.cjs'), html], { encoding: 'utf8' });
   t.diagnostic(evidence.trim());
 });

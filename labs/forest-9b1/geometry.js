@@ -1,4 +1,4 @@
-import { add, scale, distance, sub, unit } from './domain/contracts.ts';
+import { add, scale, distance, sub, unit } from '../../src/forest-v3/domain/contracts.ts';
 export const width = 560, height = 295;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const constrain = (p, r) => ({ x: clamp(p.x, 18+r, width-18-r), y: clamp(p.y, 40+r, height-18-r) });
