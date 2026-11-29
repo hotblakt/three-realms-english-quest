@@ -19,10 +19,15 @@ export function makeTraveler(scene:T.Scene) {
   part(torso,new T.BoxGeometry(.15,.079,.045),trim,0,.06,.205);
   part(torso,new T.CylinderGeometry(.255,.23,.11,8),teal,0,.57,.012);
   const head=joint(torso,0,.70,.012);
-  part(head,new T.SphereGeometry(.217,12,9),skin,0,.065,.02).scale.set(.92,1.11,.91);
-  part(head,new T.SphereGeometry(.224,12,8,0,Math.PI*2,0,Math.PI*.59),hair,0,.143,.008).scale.z=.96;
+  const face=part(head,new T.SphereGeometry(.217,12,9),skin,0,.065,.02);
+  face.scale.set(.92,1.11,.91);
+  face.userData.mangaRegion="face";
+  const crown=part(head,new T.SphereGeometry(.224,12,8,0,Math.PI*2,0,Math.PI*.59),hair,0,.143,.008);
+  crown.scale.z=.96;
+  crown.userData.mangaRegion="hair";
   for(const x of [-.14,-.063,.034,.122]){
     const fringe=part(head,new T.ConeGeometry(.074,.215,5),hair,x,.14,.159);
+    fringe.userData.mangaRegion="hair";
     fringe.rotation.z=2.6+x*2;
   }
   for(const x of [-.069,.069]) part(head,new T.BoxGeometry(.043,.022,.021),hair,x,.072,.208);
@@ -42,9 +47,9 @@ export function makeTraveler(scene:T.Scene) {
   part(weapon,new T.BoxGeometry(.085,.58,.045),blade,0,-.459,0);
   part(weapon,new T.ConeGeometry(.059,.15,4),blade,0,-.815,0).rotation.x=Math.PI;
 
-  const move=(seconds:number,stride:number,attack:number,dash:number,dt:number)=>{
+  const move=(seconds:number,stride:number,attack:number,dash:number,dt:number,combatFeel=false)=>{
     const pose=jointTargets(seconds*12,stride,attack,dash);
-    const weight=1-Math.exp(-dt*19);
+    const weight=combatFeel && (attack>0 || dash>0) ? 1 : 1-Math.exp(-dt*(combatFeel?30:19));
     const bend=(joint:T.Object3D,value:number)=>{joint.rotation.x=T.MathUtils.lerp(joint.rotation.x,value,weight);};
     bend(limbs[0].hip,pose.leftHip);bend(limbs[1].hip,pose.rightHip);
     bend(limbs[0].knee,pose.leftKnee);bend(limbs[1].knee,pose.rightKnee);

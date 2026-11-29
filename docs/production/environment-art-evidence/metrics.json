@@ -1,0 +1,228 @@
+{
+  "browser": "149.0.7827.0",
+  "renderer": "Chromium WebGL2 / ANGLE SwiftShader",
+  "results": [
+    {
+      "profile": "iphone",
+      "viewport": {
+        "width": 852,
+        "height": 393
+      },
+      "deviceScaleFactor": 3,
+      "stats": [
+        {
+          "calls": 178,
+          "triangles": 52100,
+          "backing": [
+            1192,
+            550
+          ],
+          "colorBackingBytes": 2622400,
+          "geometryCount": 98,
+          "textureCount": 4,
+          "programs": 21,
+          "stats": null,
+          "importMs": 0,
+          "compileMs": {},
+          "mode": "C",
+          "quality": "high",
+          "angle": "270",
+          "view": "scene",
+          "frames": 61,
+          "forest": "before",
+          "demo": true,
+          "fps": 12.079715029621049,
+          "p50": 16.700000000000728,
+          "p95": 166.60000000000036
+        },
+        {
+          "calls": 185,
+          "triangles": 74682,
+          "backing": [
+            1192,
+            550
+          ],
+          "colorBackingBytes": 2622400,
+          "geometryCount": 98,
+          "textureCount": 4,
+          "programs": 21,
+          "stats": null,
+          "importMs": 0,
+          "compileMs": {},
+          "mode": "C",
+          "quality": "high",
+          "angle": "270",
+          "view": "scene",
+          "frames": 65,
+          "forest": "after",
+          "demo": true,
+          "fps": 12.704091225538274,
+          "p50": 33.399999999999636,
+          "p95": 166.70000000000073
+        },
+        {
+          "calls": 178,
+          "triangles": 52100,
+          "backing": [
+            724,
+            334
+          ],
+          "colorBackingBytes": 967264,
+          "geometryCount": 98,
+          "textureCount": 4,
+          "programs": 26,
+          "stats": null,
+          "importMs": 0,
+          "compileMs": {},
+          "mode": "C",
+          "quality": "low",
+          "angle": "270",
+          "view": "scene",
+          "frames": 69,
+          "forest": "before",
+          "demo": true,
+          "fps": 13.574468352995984,
+          "p50": 99.90000000000146,
+          "p95": 149.90000000000146
+        },
+        {
+          "calls": 180,
+          "triangles": 66612,
+          "backing": [
+            724,
+            334
+          ],
+          "colorBackingBytes": 967264,
+          "geometryCount": 98,
+          "textureCount": 4,
+          "programs": 26,
+          "stats": null,
+          "importMs": 0,
+          "compileMs": {},
+          "mode": "C",
+          "quality": "low",
+          "angle": "270",
+          "view": "scene",
+          "frames": 113,
+          "forest": "after",
+          "demo": true,
+          "fps": 22.600452009040175,
+          "p50": 50,
+          "p95": 83.29999999999563
+        }
+      ],
+      "offOrigin": []
+    },
+    {
+      "profile": "ipad",
+      "viewport": {
+        "width": 1194,
+        "height": 834
+      },
+      "deviceScaleFactor": 2,
+      "stats": [
+        {
+          "calls": 164,
+          "triangles": 50752,
+          "backing": [
+            1671,
+            1167
+          ],
+          "colorBackingBytes": 7800228,
+          "geometryCount": 98,
+          "textureCount": 4,
+          "programs": 21,
+          "stats": null,
+          "importMs": 0,
+          "compileMs": {},
+          "mode": "C",
+          "quality": "high",
+          "angle": "270",
+          "view": "scene",
+          "frames": 50,
+          "forest": "before",
+          "demo": true,
+          "fps": 9.967307232278129,
+          "p50": 16.700000000000273,
+          "p95": 366.6999999999998
+        },
+        {
+          "calls": 171,
+          "triangles": 73334,
+          "backing": [
+            1671,
+            1167
+          ],
+          "colorBackingBytes": 7800228,
+          "geometryCount": 98,
+          "textureCount": 4,
+          "programs": 21,
+          "stats": null,
+          "importMs": 0,
+          "compileMs": {},
+          "mode": "C",
+          "quality": "high",
+          "angle": "270",
+          "view": "scene",
+          "frames": 53,
+          "forest": "after",
+          "demo": true,
+          "fps": 10.258593991947969,
+          "p50": 16.799999999999272,
+          "p95": 333.2999999999993
+        },
+        {
+          "calls": 164,
+          "triangles": 50752,
+          "backing": [
+            1014,
+            708
+          ],
+          "colorBackingBytes": 2871648,
+          "geometryCount": 98,
+          "textureCount": 4,
+          "programs": 26,
+          "stats": null,
+          "importMs": 0,
+          "compileMs": {},
+          "mode": "C",
+          "quality": "low",
+          "angle": "270",
+          "view": "scene",
+          "frames": 67,
+          "forest": "before",
+          "demo": true,
+          "fps": 13.311610903600094,
+          "p50": 83.40000000000146,
+          "p95": 133.40000000000146
+        },
+        {
+          "calls": 166,
+          "triangles": 65264,
+          "backing": [
+            1014,
+            708
+          ],
+          "colorBackingBytes": 2871648,
+          "geometryCount": 98,
+          "textureCount": 4,
+          "programs": 26,
+          "stats": null,
+          "importMs": 0,
+          "compileMs": {},
+          "mode": "C",
+          "quality": "low",
+          "angle": "270",
+          "view": "scene",
+          "frames": 85,
+          "forest": "after",
+          "demo": true,
+          "fps": 16.667647116497033,
+          "p50": 66.79999999999563,
+          "p95": 100
+        }
+      ],
+      "offOrigin": []
+    }
+  ]
+}
