@@ -201,7 +201,7 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     if (after) {
       if (!dash) gait+=distanceMoved*pixels/123;
       const contact=effects.filter(effect=>effect.type==='HitResolved' && effect.sourceId==='player' && effect.hpDelta<0).at(-1);
-      if (!motion.matches && contact && contact.until!==lastHit) {
+      if (!motion.matches && contact?.type==='HitResolved' && contact.until!==lastHit) {
         lastHit=contact.until;
         poseHoldUntil=clock+(contact.hpDelta < -1 ? 48 : 32);
         if (strike && action) poseAttack=.30+.55*Math.min(1,Math.max(0,contact.atMs-action.atMs-strike.windup)/strike.active);
