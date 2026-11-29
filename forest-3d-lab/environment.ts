@@ -14,7 +14,7 @@ export function heightAt(x: number,z: number) {
   const d=Math.abs(x-river(z));
   return -.60*Math.max(0,1-d/.98)**.65 + .045*Math.sin(x*.8+z*.45);
 }
-function mesh(parent:T.Object3D, geometry:T.BufferGeometry, mat:T.Material, x:number,y:number,z:number) {
+function mesh<M extends T.Material>(parent:T.Object3D, geometry:T.BufferGeometry, mat:M, x:number,y:number,z:number) {
   const shape = new T.Mesh(geometry,mat);
   shape.position.set(x,y,z);
   shape.castShadow=true;
@@ -29,7 +29,14 @@ function random(seed:number) {
   return () => {seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296;};
 }
 
-export function createForest(scene:T.Scene){
+export type ForestParts = {
+  ground: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  water: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  vegetation: T.InstancedMesh[];
+  obstacles: T.Object3D[];
+};
+
+export function createForest(scene:T.Scene, inspect?: (parts: ForestParts) => void){
   const ground=new T.PlaneGeometry(38,40,64,64);
   ground.rotateX(-Math.PI/2);
   const positions=ground.getAttribute('position');
@@ -49,7 +56,9 @@ export function createForest(scene:T.Scene){
   }
   ground.setAttribute('color',new T.BufferAttribute(colors,3));
   ground.computeVertexNormals();
-  mesh(scene,ground,new T.MeshStandardMaterial({vertexColors:true,roughness:1}),0,0,0).castShadow=false;
+  const terrain = new T.Mesh(ground,new T.MeshStandardMaterial({vertexColors:true,roughness:1}));
+  terrain.receiveShadow = true;
+  scene.add(terrain);
 
   const points:number[]=[];const faces:number[]=[];
   for(let i=0;i<=100;i++){
@@ -111,6 +120,7 @@ export function createForest(scene:T.Scene){
   roof.rotation.y=Math.PI/4;
   mesh(lantern,new T.SphereGeometry(.094,8,6),moss,0,1.16,0);
 
+  const obstacles: T.Object3D[] = [lantern];
   const rockGeo=new T.DodecahedronGeometry(1,1), capGeo=new T.IcosahedronGeometry(1,1);
   for(const [x,z,r] of rockClusters){
     for(let j=0;j<3;j++){
@@ -122,6 +132,7 @@ export function createForest(scene:T.Scene){
       const patch=mesh(scene,capGeo,moss,x+shift-size*.11,size*.47,z+j*.23-size*.10);
       patch.rotation.y=rand()*2;
       patch.scale.set(size*.76,size*.23,size*.61);
+      obstacles.push(stoneTop, patch);
     }
   }
   for(let i=0;i<16;i++){
@@ -184,6 +195,7 @@ export function createForest(scene:T.Scene){
     form.rotation.set(0,rand()*6.28,0);form.scale.setScalar(size);form.updateMatrix();tuft.setMatrixAt(n++,form.matrix);
   }
   scene.add(tuft);
+  inspect?.({ ground: terrain, water, vegetation: [stem, ring, leaves, tuft], obstacles });
   return (seconds:number,motion:boolean)=>{
     current.forEach((streak,i)=>{
       const z=-12+(1.98*i+(motion?seconds*.43:0))%24;
