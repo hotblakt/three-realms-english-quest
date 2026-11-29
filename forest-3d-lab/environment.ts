@@ -33,6 +33,7 @@ export type ForestParts = {
   ground: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
   water: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
   vegetation: T.InstancedMesh[];
+  obstacles: T.Object3D[];
 };
 
 export function createForest(scene:T.Scene, inspect?: (parts: ForestParts) => void){
@@ -119,6 +120,7 @@ export function createForest(scene:T.Scene, inspect?: (parts: ForestParts) => vo
   roof.rotation.y=Math.PI/4;
   mesh(lantern,new T.SphereGeometry(.094,8,6),moss,0,1.16,0);
 
+  const obstacles: T.Object3D[] = [lantern];
   const rockGeo=new T.DodecahedronGeometry(1,1), capGeo=new T.IcosahedronGeometry(1,1);
   for(const [x,z,r] of rockClusters){
     for(let j=0;j<3;j++){
@@ -130,6 +132,7 @@ export function createForest(scene:T.Scene, inspect?: (parts: ForestParts) => vo
       const patch=mesh(scene,capGeo,moss,x+shift-size*.11,size*.47,z+j*.23-size*.10);
       patch.rotation.y=rand()*2;
       patch.scale.set(size*.76,size*.23,size*.61);
+      obstacles.push(stoneTop, patch);
     }
   }
   for(let i=0;i<16;i++){
@@ -192,7 +195,7 @@ export function createForest(scene:T.Scene, inspect?: (parts: ForestParts) => vo
     form.rotation.set(0,rand()*6.28,0);form.scale.setScalar(size);form.updateMatrix();tuft.setMatrixAt(n++,form.matrix);
   }
   scene.add(tuft);
-  inspect?.({ ground: terrain, water, vegetation: [stem, ring, leaves, tuft] });
+  inspect?.({ ground: terrain, water, vegetation: [stem, ring, leaves, tuft], obstacles });
   return (seconds:number,motion:boolean)=>{
     current.forEach((streak,i)=>{
       const z=-12+(1.98*i+(motion?seconds*.43:0))%24;

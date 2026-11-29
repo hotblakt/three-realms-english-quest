@@ -4,13 +4,27 @@ import { defineConfig } from 'vite';
 import thirdParty from './licenses/third-party.json';
 
 export default defineConfig(({ mode }) => {
-  const lab = mode === 'environment-art' ? 'environment-art-lab' : 'character-integration-lab';
+  const playable = mode === 'first-playable';
+  const lab = playable ? 'first-playable-lab' : mode === 'environment-art' ? 'environment-art-lab' : 'character-integration-lab';
   return {
-    root: fileURLToPath(new URL(`./${lab}/`, import.meta.url)),
+    root: fileURLToPath(new URL(playable ? './labs/forest-9b1/' : `./${lab}/`, import.meta.url)),
     publicDir: false,
     base: './',
-    build: { outDir: `../dist/${lab}`, emptyOutDir: true },
+    build: { outDir: fileURLToPath(new URL(`./dist/${lab}/`,import.meta.url)), emptyOutDir: true },
     plugins: [{
+      name: 'first-playable-shell',
+      transformIndexHtml: {
+        order: 'pre',
+        handler(html) {
+          if (!playable) return html;
+          return html.replace('<title>', `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'"><title>`)
+            .replace('<main>', '<link rel="stylesheet" href="../../first-playable-lab/style.css"><main>')
+            .replace('<button id="mute"', '<output id="performance" aria-label="顯示模式"></output><select id="quality" aria-label="畫質"><option value="high">High</option><option value="low">Low</option></select><button id="mute"')
+            .replace('<section id="arena">', '<section id="arena"><output id="boss-note" aria-live="polite"></output>')
+            .replace('<!-- BUNDLE -->', '<script type="module" src="../../first-playable-lab/entry.ts"></script>');
+        },
+      },
+    }, {
       name: 'character-preview-license',
       apply: 'build',
       generateBundle() {

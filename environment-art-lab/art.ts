@@ -160,7 +160,7 @@ void main() {
   return group;
 }
 
-export function createArt(scene: T.Scene, parts: ForestParts, ambient: T.HemisphereLight, key: T.DirectionalLight) {
+export function createArt(scene: T.Scene, parts: ForestParts, ambient: T.HemisphereLight, key: T.DirectionalLight, reserve?: (x: number, z: number) => boolean) {
   const group = new T.Group(), fine = new T.Group();
   const random = seededRandom(), dummy = new T.Object3D();
   const rows = (x:number,y:number,z:number,sx:number,sy:number,sz:number,rx:number,ry:number,rz:number,color:T.Color) => {
@@ -177,7 +177,7 @@ export function createArt(scene: T.Scene, parts: ForestParts, ambient: T.Hemisph
   for (const [cx,cz,count] of forest) {
     for (let i = 0; i < count; i++) {
       const x=cx+(random()-.5)*2.65,z=cz+(random()-.5)*4.5,y=heightAt(x,z);
-      if (Math.abs(x-river(z)) < 1.13 || Math.hypot(x+3.12,z+6.2)<1.35) continue;
+      if (reserve?.(x,z) || Math.abs(x-river(z)) < 1.13 || Math.hypot(x+3.12,z+6.2)<1.35) continue;
       const height=3.8+random()*4.9, radius=.044+random()*.067, turn=random()*6.283;
       const family=i%stems.length;
       stems[family].push(rows(x,y,z,radius,height,radius,(random()-.5)*.10,turn,(random()-.5)*.115,
@@ -205,7 +205,7 @@ export function createArt(scene: T.Scene, parts: ForestParts, ambient: T.Hemisph
   fine.add(instances(canopy,leafy,accents));
   for (let i=0;i<400;i++) {
     const x=-8.5+random()*16.5,z=-10+random()*17.1;
-    if (Math.abs(x+3.1)<1.0 || Math.abs(x-river(z))<1.05 ||
+    if (reserve?.(x,z) || Math.abs(x+3.1)<1.0 || Math.abs(x-river(z))<1.05 ||
        (Math.abs(z-1)<.7 && x>-.05 && x<3.9) || Math.hypot(x-lanternPosition.x,z-lanternPosition.z)<.66) continue;
     const size=.22+random()*.43;
     understory.push(rows(x,heightAt(x,z)+.02,z,size,size,size,random()*.42,random()*6.283,.28+random()*.30,colors(0x29624f,0x9aae61)));

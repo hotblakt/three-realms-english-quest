@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three Realms｜霧竹林試煉</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; min-height:100dvh; display:grid; place-items:center; background:#081a1b; color:#fff4d3; font:600 16px system-ui,sans-serif }
+main { width:min(100%, 900px, 174dvh); padding:8px }
+header { display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:42px; font-variant-numeric:tabular-nums }
+canvas { display:block; width:100%; background:#162b25; border:1px solid #668e71; border-radius:12px }
+#arena { position:relative }
+#controls { display:flex; position:absolute; inset:auto 8px 8px; justify-content:space-between; align-items:end; pointer-events:none }
+#pad, #actions button { pointer-events:auto; touch-action:none; user-select:none }
+#pad { width:clamp(58px,17vw,107px); aspect-ratio:1; border:2px solid #b5d9bb; border-radius:100%; background:#12251cc9; color:#fff4d3; display:grid; place-items:center; font-size:26px }
+#actions { display:flex; gap:6px }
+button { font:inherit; color:inherit; background:#254233; border:1px solid #83a98a; border-radius:10px; min-height:44px; padding:6px 12px; cursor:pointer }
+button.primary { background:#f2cd83; border-color:#f2cd83; color:#24231b }
+button:disabled { opacity:.55 }
+#panel { position:absolute; inset:0; display:grid; place-items:center; background:#0a211bc4; border-radius:12px; overflow:auto }
+#panel > div { max-width:95%; max-height:100%; text-align:center; padding:8px }
+h1,h2,p { margin:0 0 8px }
+[hidden] { display:none !important }
+small { display:block; margin-top:6px }
+@media(max-width:500px) and (orientation:portrait) {
+ #controls { position:relative; inset:auto; margin-top:8px }
+ main { align-self:start }
+}
+</style>
+<main>
+<header><span id="stage">霧竹林試煉</span><span id="clock">3:00</span><button id="mute" aria-label="音效">🔊</button></header>
+<section id="arena">
+<canvas width="560" height="295" aria-label="霧竹林戰場"></canvas>
+<div id="controls" hidden><div id="pad" aria-label="移動搖桿">✥</div><div id="actions"><button id="wind" hidden>風刃</button><button id="dash">閃避</button><button id="sword" class="primary">揮劍</button></div></div>
+<div id="panel"><div id="card"></div></div>
+</section>
+</main>
+<!-- BUNDLE -->
+</html>
