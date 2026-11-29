@@ -1,0 +1,35 @@
+:root {color-scheme:dark;font-family:system-ui,sans-serif;background:#102725;color:#fbefd2}
+* {box-sizing:border-box}
+body {margin:0;overflow:hidden}
+button,select,a,summary {font:inherit}
+button,select,a {min-height:44px;color:inherit}
+button,select {background:#183832;border:1px solid #c8ae78;border-radius:.55rem}
+a {display:inline-flex;align-items:center;color:#ffe6a2}
+#lab {height:100dvh;position:relative;isolation:isolate;overflow:hidden;touch-action:none}
+#world {width:100%;height:100%;display:block}
+.identity,.options,.help {position:absolute;z-index:1;background:#102723ed;border:1px solid #b6a07188;border-radius:10px}
+.identity {top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));padding:8px 12px;pointer-events:none}
+h1 {margin:0;font-size:clamp(1rem,2.3vw,1.55rem);letter-spacing:.08em}
+h1 span {font-size:.62em;font-weight:500;color:#e4cf9e}
+.identity p,.identity output {margin:3px 0 0;display:block;font-size:.8rem}
+.identity output {color:#b8eddc}
+.options {top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:grid;grid-template-columns:auto auto;gap:5px 7px;padding:7px 9px;font-size:.8rem}
+.options label {display:grid;gap:2px}
+.options select {max-width:140px;padding:0 4px}
+.options a {grid-column:1/-1;justify-self:end}
+#controls {pointer-events:none;position:absolute;inset:auto 0 max(14px,env(safe-area-inset-bottom)) 0;display:flex;align-items:end;justify-content:space-between;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+#joystick,.actions button {pointer-events:auto;touch-action:none;border:1px solid #e5c98e;border-radius:50%;background:#183b36e0}
+#joystick {width:84px;height:84px;display:grid;place-items:center}
+#handle {width:32px;height:32px;border-radius:50%;background:#d9be80;border:1px solid #fff5cc;pointer-events:none}
+.actions {display:flex;gap:10px;align-items:end}
+.actions button {width:59px;height:59px;display:grid;align-content:center;font-size:.78rem}
+.actions button:last-child {width:69px;height:69px;background:#27534ae0}
+.actions b {font-size:1.25rem;color:#f5d78b}
+.help {left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:2px 10px;font-size:.75rem;max-width:40vw}
+.help summary {min-height:44px;align-content:center;cursor:pointer}
+.help p {margin:0 0 7px}
+#fallback {position:absolute;inset:0;z-index:3;background:#102723f5;padding:clamp(1rem,6vw,4rem);overflow:auto;touch-action:pan-y}
+#fallback[hidden] {display:none}
+#fallback a {margin-left:1rem}
+:focus-visible {outline:3px solid #ffda86;outline-offset:2px}
+@media (max-width:570px) {.options {grid-template-columns:auto}.options a {justify-self:start}.identity {max-width:48vw}.options select {max-width:36vw}}

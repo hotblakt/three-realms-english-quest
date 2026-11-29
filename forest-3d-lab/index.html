@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102725">
+  <title>霧竹林・3D 技術試驗場</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main id="lab" aria-label="霧竹林 3D 試驗場">
+    <canvas id="world" aria-label="可步行的 3D 林間場景"></canvas>
+    <header class="identity">
+      <h1>霧竹林 <span>3D 試驗場</span></h1>
+      <p>臨時角色 · 靠近風靈試練</p>
+      <output id="feedback" aria-live="polite">正在準備場景</output>
+    </header>
+    <aside class="options" aria-label="畫面設定">
+      <label><span>鏡頭</span><select id="camera">
+        <option value="ortho">正交・遊玩</option><option value="perspective">透視・遊玩</option><option value="cinematic">低角度・電影感</option>
+      </select></label>
+      <label><span>畫質</span><select id="quality">
+        <option value="low">低 · 省電</option><option value="high">高 · 陰影</option>
+      </select></label>
+      <a href="../forest-preview/">返回正式森林</a>
+    </aside>
+    <section id="controls" aria-label="觸控與戰鬥">
+      <div id="joystick" aria-label="移動搖桿"><div id="handle"></div></div>
+      <div class="actions">
+        <button id="dash" type="button" aria-label="閃避"><b aria-hidden="true">↝</b>閃避</button>
+        <button id="sword" type="button" aria-label="揮劍"><b aria-hidden="true">✦</b>揮劍</button>
+      </div>
+    </section>
+    <details class="help"><summary>操作說明</summary><p>方向鍵或 WASD 移動，J 揮劍，空白鍵閃避。手機請用橫向操作。</p></details>
+    <section id="fallback" hidden aria-label="WebGL 備援">
+      <h2>3D 場景暫時無法開啟</h2>
+      <p id="fallback-reason"></p>
+      <button id="retry" type="button">重新載入</button>
+      <a href="../forest-preview/">使用正式森林</a>
+    </section>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
