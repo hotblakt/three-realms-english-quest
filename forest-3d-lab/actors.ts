@@ -47,9 +47,9 @@ export function makeTraveler(scene:T.Scene) {
   part(weapon,new T.BoxGeometry(.085,.58,.045),blade,0,-.459,0);
   part(weapon,new T.ConeGeometry(.059,.15,4),blade,0,-.815,0).rotation.x=Math.PI;
 
-  const move=(seconds:number,stride:number,attack:number,dash:number,dt:number)=>{
+  const move=(seconds:number,stride:number,attack:number,dash:number,dt:number,combatFeel=false)=>{
     const pose=jointTargets(seconds*12,stride,attack,dash);
-    const weight=1-Math.exp(-dt*19);
+    const weight=combatFeel && (attack>0 || dash>0) ? 1 : 1-Math.exp(-dt*(combatFeel?30:19));
     const bend=(joint:T.Object3D,value:number)=>{joint.rotation.x=T.MathUtils.lerp(joint.rotation.x,value,weight);};
     bend(limbs[0].hip,pose.leftHip);bend(limbs[1].hip,pose.rightHip);
     bend(limbs[0].knee,pose.leftKnee);bend(limbs[1].knee,pose.rightKnee);

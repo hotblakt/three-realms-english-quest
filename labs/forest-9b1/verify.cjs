@@ -61,7 +61,36 @@ function playFight() {
 }
 const flush = ()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
+  const after = process.argv.includes('--after');
+  get('configureCombatFeel('+after+', true)');
   element('start').onclick();
+  const begin = get('battle.playerPosition.x');
+  key('d');
+  tick(16);
+  const firstMotion = get('battle.playerPosition.x')-begin;
+  key('d','keyup');
+  tick(80);
+  assert.equal(get('battle.now'), after ? 96 : 66);
+  assert.ok(after ? firstMotion > 0 && firstMotion < 1 : firstMotion > 1.9);
+  key('k');
+  key('j');
+  tick(16);
+  assert.equal(get('observeRun().inputToAction[0].action'),'dodge');
+  for(let n=0;n<4;n++) tick(40);
+  const inputs=get('observeRun().inputToAction.map(({action,ms})=>action+":"+ms).join(",")');
+  assert.equal(inputs,after?'dodge:16,sword:176':'dodge:16');
+  get('runs = 0; start()');
+  key('j');
+  tick(16);
+  tick(69);
+  key('k');
+  tick(1);
+  const dashAt70ms = !get('battle.hud.dodgeReady');
+  assert.equal(dashAt70ms,after);
+  console.log(JSON.stringify({profile:after?'After':'Before',firstMotionPx:firstMotion,
+    clockAfter16and80Ms:after?96:66,pairedInputs:inputs,dashAt70ms}));
+  // Restart so the existing route/reward regression runs from its original state.
+  get('runs = 0; start()');
   const x=get('battle.playerPosition.x');
   element('pad').onpointerdown({pointerId:1,clientX:98,clientY:50});
   element('dash').onpointerdown({preventDefault:noop});

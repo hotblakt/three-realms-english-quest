@@ -1,4 +1,4 @@
-import { observeRun, setPresenter } from '../labs/forest-9b1/game.js';
+import { configureCombatFeel, observeRun, setPresenter } from '../labs/forest-9b1/game.js';
 import { createPresentation } from './presentation';
 
 const display = document.querySelector<HTMLOutputElement>('#performance')!;
@@ -6,6 +6,11 @@ const quality = document.querySelector<HTMLSelectElement>('#quality')!;
 const canvas = document.querySelector<HTMLCanvasElement>('#arena canvas')!;
 const { width, height } = canvas;
 const params = new URLSearchParams(location.search);
+const after = params.get('feel') === 'after';
+configureCombatFeel(after, params.has('measure'));
+const comparison = document.createElement('span');
+comparison.textContent = after ? 'After' : 'Before';
+display.before(comparison);
 let presentation: ReturnType<typeof createPresentation> = null;
 
 function canvasFallback() {
@@ -23,7 +28,7 @@ function canvasFallback() {
 
 if (params.get('renderer') !== 'canvas') {
   try {
-    presentation = createPresentation(canvas, quality, display);
+    presentation = createPresentation(canvas, quality, display, after);
     if (presentation) {
       setPresenter(presentation.render);
       canvas.addEventListener('webglcontextlost', event => {

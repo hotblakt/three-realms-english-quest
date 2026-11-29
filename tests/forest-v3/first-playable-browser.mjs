@@ -9,7 +9,7 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const url = new URL(process.env.TEST_BASE_URL ?? 'http://127.0.0.1:4235/first-playable-lab/');
-url.search = '?measure=1';
+url.searchParams.set('measure', '1');
 const output = process.env.EVIDENCE_DIR ?? '/tmp/first-playable-evidence';
 const results = [];
 await mkdir(output, { recursive: true });

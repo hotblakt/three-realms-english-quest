@@ -1,5 +1,5 @@
 import { Encounter } from '../../src/forest-v3/domain/encounter.ts';
-import { combatV2Enemies, combatV2Encounters } from '../../src/forest-v3/domain/combatV2.ts';
+import { combatV2Enemies, combatV2Encounters, swordStages } from '../../src/forest-v3/domain/combatV2.ts';
 import { initialProgress, applyReward } from '../../src/forest-v3/domain/progression.ts';
 import { ForestAudio, soundsForEvent } from '../../forest-v3-preview/audio.ts';
 import { geometry, width, height } from './geometry.js';
@@ -15,13 +15,20 @@ let runs = 0, serial = 0, clock = 0, elapsed = 0, restAt = 0, stage = 0;
 let mode = 'start', battle, progress, facing = 'east', effects = [], warnings = new Map();
 let promptIndex = 0, speechOpened = false, speaking, speechTimer, speechGeneration = 0;
 let previousFrame = performance.now();
-let presenter, canvasPresenter;
+let presenter, canvasPresenter, after = false;
+let measured = false;
+const inputTimes = new Map();
+const inputToAction = [];
+export function configureCombatFeel(enabled, measure = false) {
+  after = enabled;
+  measured = measure;
+}
 export function setPresenter(next) { presenter = next; }
 export function observeRun() {
-  return { mode, stage, elapsed, action: effects.find(event => event.type === 'ActionStarted')?.action, player: battle?.playerPosition, enemies: battle?.enemyState, hud: battle?.hud };
+  return { mode, stage, elapsed, simulationMs: battle?.now, inputToAction: [...inputToAction], action: effects.find(event => event.type === 'ActionStarted')?.action, player: battle?.playerPosition, enemies: battle?.enemyState, hud: battle?.hud };
 }
 const keys = new Set();
-let pointer, stick = { x:0,y:0 }, edges = {};
+let pointer, stick = { x:0,y:0 }, edges = {}, facingVector = { x:1,y:0 };
 
 function image(src) { const result = new Image(); result.src = src; return result; }
 function card(markup) { $('card').innerHTML = markup; $('panel').hidden = false; }
@@ -34,6 +41,7 @@ $('start').onclick = start;
 function start() {
   void audio.unlock();
   runs++;
+  inputToAction.length = 0;
   elapsed = 0;
   stage = 0;
   speechOpened = false;
@@ -49,13 +57,14 @@ function enter() {
   effects = [];
   warnings = new Map();
   facing = 'east';
+  facingVector = {x:1,y:0};
   const offset = runs % 2 ? 0 : 35;
   const points = {
     gate:{x:180,y:140}, first:{x:245,y:140}, ranged:{x:330,y:100+offset},
     boss:{x:305,y:140+offset},
   };
   battle = new Encounter({
-    clock:() => clock, combatV2:true, enemies:combatV2Enemies, encounters:combatV2Encounters,
+    clock:() => clock, combatV2:true, combatFeel:after, enemies:combatV2Enemies, encounters:combatV2Encounters,
     world:geometry(points), slot:'9b1-session', attemptId:() => 'lab-'+ ++serial,
     fixedAttackFacings:{'mosswood-guardian:0':{x:-1,y:0}},
     storage:{
@@ -78,7 +87,7 @@ function enter() {
   audio.setMode(stage === 2 ? 'guardian' : 'combat');
 }
 function next() { stage++; enter(); }
-function resetInput() { keys.clear(); pointer = undefined; stick = {x:0,y:0}; edges = {}; }
+function resetInput() { inputTimes.clear(); keys.clear(); pointer = undefined; stick = {x:0,y:0}; edges = {}; }
 function rest() {
   stopSpeech();
   resetInput();
@@ -199,12 +208,16 @@ async function settle() {
   }
 }
 const moveKeys = {ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]};
+function queueAction(action) {
+  edges[action] = true;
+  if (measured) inputTimes.set(action, performance.now());
+}
 const actionKeys = {j:'sword',k:'dodge',l:'windBlade'};
 addEventListener('keydown', e => {
   if (mode !== 'fight') return;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (key in moveKeys) { e.preventDefault(); keys.add(key); }
-  if (!e.repeat && key in actionKeys) edges[actionKeys[key]] = true;
+  if (!e.repeat && key in actionKeys) queueAction(actionKeys[key]);
 });
 addEventListener('keyup', e => keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
 function moveStick(e) {
@@ -225,8 +238,8 @@ for (const name of ['pointerup','pointercancel','lostpointercapture']) {
   });
 }
 for (const [id, action] of [['dash','dodge'],['sword','sword'],['wind','windBlade']]) {
-  $(id).onpointerdown = e => { e.preventDefault(); if (mode === 'fight') edges[action]=true; };
-  $(id).onclick = e => { if (e.detail === 0 && mode === 'fight') edges[action]=true; };
+  $(id).onpointerdown = e => { e.preventDefault(); if (mode === 'fight') queueAction(action); };
+  $(id).onclick = e => { if (e.detail === 0 && mode === 'fight') queueAction(action); };
 }
 addEventListener('blur', resetInput);
 document.addEventListener('visibilitychange', () => {
@@ -239,10 +252,23 @@ addEventListener('pagehide', () => { stopSpeech(); audio.suspend(); });
 addEventListener('pageshow', () => audio.resume());
 
 function onCombat(event) {
-  for (const cue of soundsForEvent(event)) audio.play(cue);
+  // The After sword whoosh belongs to the release; contact has its own cue.
+  if (after && event.type === 'HitWindowOpened' && event.sourceId === 'player' && event.shape.kind === 'sector') {
+    audio.play(effects.findLast(effect => effect.type === 'ActionStarted' && effect.action === 'sword')?.stage === 3 ? 'follow' : 'slash');
+  } else if (!(after && event.type === 'ActionStarted' && event.action === 'sword')) {
+    for (const cue of soundsForEvent(event)) audio.play(cue);
+  }
   if (event.type === 'AttackTelegraphed' && event.sourceId !== 'player') warnings.set(event.attackId,event);
   if (event.type === 'AttackEnded') warnings.delete(event.attackId);
-  if (event.type === 'ActionStarted') effects.push({...event, until:clock+190});
+  if (event.type === 'ActionStarted') {
+    effects.push({...event, until:clock+(after ? 360 : 190)});
+    const actionAt = inputTimes.get(event.action);
+    if (measured && actionAt !== undefined) {
+      inputToAction.push({ action:event.action, ms:performance.now()-actionAt });
+      if (inputToAction.length > 90) inputToAction.shift();
+      inputTimes.delete(event.action);
+    }
+  }
   if (event.type === 'HitResolved') {
     const position = event.targetId === 'player' ? battle.playerPosition :
       battle.enemyState.find(foe => foe.id === event.targetId)?.position;
@@ -253,15 +279,23 @@ function frame(now) {
   const delta = Math.max(0,now-previousFrame);
   previousFrame = now;
   if (!document.hidden) {
-    clock += Math.min(delta,50);
+    clock += Math.min(delta,after ? 100 : 50);
     if (['fight','rest','transition'].includes(mode)) elapsed += delta;
     if (elapsed >= runTime && ['fight','rest','transition'].includes(mode)) finish('試煉時間到');
     if (mode === 'rest' && elapsed-restAt >= 20000) next();
     if (mode === 'fight') {
       const move = {...stick};
       for (const key of keys) { move.x+=moveKeys[key][0]; move.y+=moveKeys[key][1]; }
-      if (move.x || move.y) facing = Math.abs(move.x)>=Math.abs(move.y) ? (move.x>0?'east':'west') : (move.y>0?'south':'north');
-      battle.update({move,...edges}); edges={};
+      if (move.x || move.y) {
+        facing = Math.abs(move.x)>=Math.abs(move.y) ? (move.x>0?'east':'west') : (move.y>0?'south':'north');
+        facingVector = move;
+      }
+      if (after) {
+        battle.update({move, dodge:edges.dodge});
+        if (edges.sword) battle.update({move, sword:true});
+        else if (edges.windBlade) battle.update({move, windBlade:true});
+      } else battle.update({move,...edges});
+      edges={};
       for (const event of battle.drainEvents()) onCombat(event);
       $('dash').style.opacity = battle.hud.dodgeReady ? '' : '.6';
       $('wind').hidden = !gear.has(0);
@@ -276,7 +310,7 @@ function frame(now) {
     if ($('stage').textContent !== hud) $('stage').textContent=hud;
     effects = effects.filter(effect => effect.until > clock);
     const view = {
-      mode, stage, battle, facing, effects, warnings, clock, delta: Math.min(delta,50),
+      mode, stage, battle, facing, facingVector, effects, warnings, clock, delta: Math.min(delta,50),
     };
     if (presenter) presenter(view);
     else (canvasPresenter ??= makeCanvasPresenter())(view);
@@ -328,7 +362,8 @@ function makeCanvasPresenter() {
     ctx.drawImage(backdrop,0,0);
     if(!battle) return;
     for(const warning of warnings.values()){
-      if(battle.now < warning.closesAt) shape(warning.origin,warning.facing,warning.shape,'#ffab5278');
+      if(battle.now < warning.closesAt) shape(warning.origin,warning.facing,warning.shape,
+        after && battle.now>=warning.opensAt ? '#ff6741bd' : '#ffab5278');
     }
     const player=battle.playerPosition;
     const actors=battle.enemyState.filter(f=>f.health>0).map(f=>({...f, kind:f.id.split(':')[0]}));
@@ -361,8 +396,17 @@ function makeCanvasPresenter() {
     for(const shot of battle.projectileState) ellipse(shot.position,8,5,'#7be7ee');
     for(const effect of effects){
       if(effect.type==='ActionStarted'){
-        if(effect.action==='dodge') ellipse(player,19,7,'#95e6ff88');
-        else shape(effect.origin,effect.facing,{kind:'sector',range:55+(effect.stage??0)*3,degrees:105},'#ffdf8892');
+        const age = battle.now-effect.atMs;
+        if(effect.action==='dodge') {
+          if(!after || age<160) ellipse(player,19,7,'#95e6ff88');
+        } else if(after && effect.action==='sword') {
+          const strike=swordStages[(effect.stage??1)-1];
+          if(age>=strike.windup && age<strike.windup+strike.active) {
+            shape(player,effect.facing,{kind:'sector',range:strike.range,degrees:strike.degrees},'#ffdf8892');
+          }
+        } else if(!after || age<190) {
+          shape(effect.origin,effect.facing,{kind:'sector',range:55+(effect.stage??0)*3,degrees:105},'#ffdf8892');
+        }
       }else{
         if(!reducedMotion) ellipse({x:effect.origin.x,y:effect.origin.y-16},13,12,'#fff0b888');
         label(effect.result==='shell'?'護甲':String(effect.hpDelta),{x:effect.origin.x,y:effect.origin.y-30},'#ffe4a8');

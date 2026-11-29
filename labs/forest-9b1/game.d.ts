@@ -7,17 +7,21 @@ export type Frame = {
   stage: number;
   battle?: Pick<Encounter, 'playerPosition' | 'enemyState' | 'projectileState' | 'now'>;
   facing: string;
+  facingVector: Point;
   warnings: Map<string, AttackWindow>;
   effects: Effect[];
   clock: number;
   delta: number;
 };
 
+export function configureCombatFeel(enabled: boolean, measure?: boolean): void;
 export function setPresenter(presenter?: (frame: Frame) => void): void;
 export function observeRun(): {
   mode: string;
   stage: number;
   elapsed: number;
+  simulationMs?: number;
+  inputToAction: { action: string; ms: number }[];
   action?: 'sword' | 'windBlade' | 'dodge' | 'ultimate';
   player?: Encounter['playerPosition'];
   enemies?: Encounter['enemyState'];

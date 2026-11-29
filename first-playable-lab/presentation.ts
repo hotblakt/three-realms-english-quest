@@ -4,7 +4,7 @@ import { createForest, heightAt } from '../forest-3d-lab/environment';
 import { groundContact, makeSpirit, makeTraveler } from '../forest-3d-lab/actors';
 import { playerStart } from '../forest-3d-lab/rules';
 import { makeMangaVariant } from '../character-integration-lab/manga';
-import { combatV2Enemies } from '../src/forest-v3/domain/combatV2';
+import { combatV2Enemies, swordStages } from '../src/forest-v3/domain/combatV2';
 import type { AttackWindow, Point } from '../src/forest-v3/domain/contracts';
 import type { Frame } from '../labs/forest-9b1/game.js';
 
@@ -74,8 +74,8 @@ function markers(scene:T.Scene) {
   };
 }
 
-export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectElement, readout:HTMLOutputElement) {
-  const context=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
+export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectElement, readout:HTMLOutputElement, after = false) {
+  const context=canvas.getContext('webgl2',{alpha:false,antialias:!after,powerPreference:'high-performance'});
   if(!context) return null;
   const renderer=new T.WebGLRenderer({canvas,context});
   renderer.outputColorSpace=T.SRGBColorSpace;
@@ -151,17 +151,17 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
   let dirty=true, lastMode='', lastQuality='', count=0;
   const frameTimes:number[]=[];
   let latest:Frame|undefined;
-  let rafMs=0;
+  let rafMs=0, gait=0, poseHoldUntil=0, lastHit=0, poseAttack=0;
   function resize() {
     const bounds=canvas.getBoundingClientRect();
     viewport.set(Math.max(1,bounds.width),Math.max(1,bounds.height));
     const high=quality.value==='high';
-    renderer.setPixelRatio(Math.min(devicePixelRatio||1,high?1.4:.85));
+    renderer.setPixelRatio(Math.min(devicePixelRatio||1,high?(after?1:1.4):.85));
     renderer.setSize(viewport.x,viewport.y,false);
     renderer.shadowMap.enabled=high;
     renderer.shadowMap.needsUpdate=true;
     environment?.set(true,high);
-    for(const paint of painters) paint.setMode(true,high,1.8,.22,viewport);
+    for(const [index,paint] of painters.entries()) paint.setMode(true,high,after && index>0 ? 0 : 1.8,.22,viewport);
     camera.aspect=viewport.x/viewport.y;
     camera.updateProjectionMatrix();
     dirty=true;
@@ -178,17 +178,44 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
       frameTimes.length=0;
       lastMode=mode;
       lastQuality=quality.value;
+      gait=poseHoldUntil=lastHit=poseAttack=0;
     }
     dirty=false;
     groundMarker.reset();
     const player=battle?.playerPosition ?? {x:180,y:140};
     old.copy(hero.root.position);
     stagePosition(player,hero.root.position);
-    hero.root.rotation.y=worldDirection(heading[frame.facing]??heading.east);
-    const attack=effects.filter(effect=>effect.type==='ActionStarted').find(effect=>effect.action!=='dodge');
-    const dash=effects.some(effect=>effect.type==='ActionStarted' && effect.action==='dodge');
-    const stride=old.distanceToSquared(hero.root.position)>.000007?1:0;
-    hero.move(clock/1000,motion.matches?0:stride,attack?Math.max(.001,(clock+190-attack.until)/190):0,dash ? .7 : 0,delta/1000);
+    hero.root.rotation.y=worldDirection(after ? frame.facingVector : heading[frame.facing]??heading.east);
+    const action = after ? effects.filter(effect=>effect.type==='ActionStarted').at(-1) : undefined;
+    const attack=after ? action?.action==='dodge'?undefined:action :
+      effects.filter(effect=>effect.type==='ActionStarted').find(effect=>effect.action!=='dodge');
+    const age = action && battle ? battle.now-action.atMs : 0;
+    const dash=after ? action?.action==='dodge' && age<160 :
+      effects.some(effect=>effect.type==='ActionStarted' && effect.action==='dodge');
+    const distanceMoved=old.distanceTo(hero.root.position);
+    const stride=after ? Math.min(1,distanceMoved*pixels*1000/(Math.max(1,delta)*123)) : distanceMoved**2>.000007?1:0;
+    const strike=attack?.action==='sword' ? swordStages[(attack.stage??1)-1] : undefined;
+    if (after && action && (dash || (strike && age<strike.windup+strike.active))) {
+      hero.root.rotation.y=worldDirection(action.facing);
+    }
+    if (after) {
+      if (!dash) gait+=distanceMoved*pixels/123;
+      const contact=effects.filter(effect=>effect.type==='HitResolved' && effect.sourceId==='player' && effect.hpDelta<0).at(-1);
+      if (!motion.matches && contact && contact.until!==lastHit) {
+        lastHit=contact.until;
+        poseHoldUntil=clock+(contact.hpDelta < -1 ? 48 : 32);
+        if (strike && action) poseAttack=.30+.55*Math.min(1,Math.max(0,contact.atMs-action.atMs-strike.windup)/strike.active);
+      }
+      if (dash || !strike || clock>=poseHoldUntil) {
+        poseAttack=strike && age<strike.windup+strike.active+strike.recovery ?
+          age<strike.windup ? .04+.24*age/strike.windup :
+            age<strike.windup+strike.active ? .30+.55*(age-strike.windup)/strike.active : .88 :
+          attack?.action==='windBlade' && age<190 ? Math.max(.001,age/190) : 0;
+      }
+      hero.move(gait,motion.matches || dash?0:stride,poseAttack,dash?.95:0,delta/1000,true);
+    } else {
+      hero.move(clock/1000,motion.matches?0:stride,attack?Math.max(.001,(clock+190-attack.until)/190):0,dash ? .7 : 0,delta/1000);
+    }
     contacts[0].position.copy(hero.root.position); contacts[0].position.y+=.026;
     const state=battle?.enemyState.filter(foe=>foe.health>0)??[];
     shell.visible=false;
@@ -203,6 +230,10 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
       foe.root.lookAt(hero.root.position.x,foe.root.position.y,hero.root.position.z);
       foe.root.scale.setScalar(boss?1.52:kind==='wind-seed'?.88:.72);
       foe.body.scale.set(open?1.23:1,open?.74:1,1);
+      const recoil=after && !motion.matches && effects.some(effect=>effect.type==='HitResolved' &&
+        effect.targetId===actor.id && effect.hpDelta<0 && effect.until-clock>175);
+      const winding=after && actor.phase==='telegraph';
+      foe.body.rotation.x=recoil ? -.26 : winding ? .22 : 0;
       foe.body.position.y=.72+(motion.matches?0:Math.sin(clock*.003+index)*.06);
       bar.root.position.copy(foe.root.position);bar.root.position.y+=boss?2.45:1.22;
       bar.root.quaternion.copy(camera.quaternion);
@@ -213,11 +244,17 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     contacts[1].visible=Boolean(state[0]);
     if (state[0]) {stagePosition(state[0].position,contacts[1].position);contacts[1].position.y+=.03;}
     for(const warning of warnings.values()){
-      if(battle && battle.now<warning.closesAt) groundMarker.draw(warning.origin,warning.facing,warning.shape,0xf19c4d,.57);
+      if(battle && battle.now<warning.closesAt) {
+        const active=after && battle.now>=warning.opensAt;
+        groundMarker.draw(warning.origin,warning.facing,warning.shape,active?0xff6741:0xf19c4d,active?.76:.57);
+      }
     }
-    if(attack) groundMarker.draw(attack.origin,attack.facing,
-      {kind:'sector',range:55,degrees:105},0xffe4a0,.38);
-    if(dash) groundMarker.draw(player,heading[frame.facing]??heading.east,{kind:'strip',range:27,halfWidth:15},0x87e9ef,.32);
+    if(attack && (!after || (strike && age>=strike.windup && age<strike.windup+strike.active))) {
+      groundMarker.draw(after?player:attack.origin,attack.facing,
+        {kind:'sector',range:after?strike!.range:55,degrees:after?strike!.degrees:105},0xffe4a0,after?.55:.38);
+    }
+    if(dash) groundMarker.draw(player,after?action!.facing:heading[frame.facing]??heading.east,
+      {kind:'strip',range:27,halfWidth:15},0x87e9ef,.32);
     const hitFrames=effects.filter(effect=>effect.type==='HitResolved');
     for(const [i,hit] of hits.entries()) {
       const effect=hitFrames[i];
@@ -225,7 +262,8 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
       if(effect) {
         stagePosition(effect.origin,hit.position);
         hit.position.y+=.63;
-        hit.scale.setScalar(1.25 + (effect.until-clock)/210);
+        hit.scale.setScalar(after ? .4+(effect.until-clock)/160 : 1.25+(effect.until-clock)/210);
+        if(after) hit.scale.y*=.43;
       }
     }
     const shots=battle?.projectileState??[];
