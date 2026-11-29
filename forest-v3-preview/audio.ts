@@ -53,8 +53,11 @@ export class ForestAudio {
   private mode: Mode = 'forest';
   private readonly last = new Map<Sound, number>();
 
-  constructor() {
-    try { this.preferences = audioPreferences(JSON.parse(localStorage.getItem(audioKey) ?? 'null')); }
+  private readonly preferenceKey: string;
+
+  constructor(preferenceKey = audioKey) {
+    this.preferenceKey = preferenceKey;
+    try { this.preferences = audioPreferences(JSON.parse(localStorage.getItem(this.preferenceKey) ?? 'null')); }
     catch { this.preferences = { ...defaults }; }
   }
 
@@ -82,7 +85,7 @@ export class ForestAudio {
 
   set(partial: Partial<Preferences>) {
     this.preferences = audioPreferences({ ...this.preferences, ...partial });
-    try { localStorage.setItem(audioKey, JSON.stringify(this.preferences)); } catch { /* Session preference remains. */ }
+    try { localStorage.setItem(this.preferenceKey, JSON.stringify(this.preferences)); } catch { /* Session preference remains. */ }
     this.mix();
   }
 

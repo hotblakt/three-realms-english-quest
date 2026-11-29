@@ -1,0 +1,384 @@
+[
+  {
+    "name": "baseline",
+    "device": "phone",
+    "readyMs": 1480,
+    "zoom": 1.3,
+    "backing": [
+      867,
+      400
+    ],
+    "cssCanvas": [
+      851.8125,
+      393
+    ],
+    "dpr": 3,
+    "backend": "Canvas",
+    "idleFrame": [
+      1,
+      256,
+      256
+    ],
+    "atlas": "eiku-south-idle-256",
+    "screenSilhouetteCssPx": 117.06820803797467,
+    "screenSilhouettePct": 29.78834810126582,
+    "hudPct": 7.2736544551806075,
+    "decodedRGBABytes": 56049500,
+    "uniqueTextureSources": 60,
+    "staticFallbacks": 4,
+    "tierMotionKeys": [
+      "eiku-east-run-256",
+      "eiku-north-run-256",
+      "eiku-south-run-256",
+      "eiku-north-idle-256",
+      "eiku-west-idle-256",
+      "eiku-west-run-256",
+      "eiku-east-idle-256",
+      "eiku-south-idle-256"
+    ],
+    "imageSampling": {
+      "enabled": true,
+      "quality": "low"
+    },
+    "worldView": [
+      202,
+      444,
+      869,
+      752
+    ]
+  },
+  {
+    "name": "framed",
+    "device": "phone",
+    "readyMs": 964,
+    "zoom": 1.52,
+    "backing": [
+      867,
+      400
+    ],
+    "cssCanvas": [
+      851.8125,
+      393
+    ],
+    "dpr": 3,
+    "backend": "Canvas",
+    "idleFrame": [
+      1,
+      256,
+      256
+    ],
+    "atlas": "eiku-south-idle-256",
+    "screenSilhouetteCssPx": 136.87975093670883,
+    "screenSilhouettePct": 34.82945316455696,
+    "hudPct": 5.902526900149491,
+    "decodedRGBABytes": 56573788,
+    "uniqueTextureSources": 61,
+    "staticFallbacks": 4,
+    "tierMotionKeys": [
+      "eiku-east-run-256",
+      "eiku-west-run-256",
+      "eiku-north-run-256",
+      "eiku-south-run-256",
+      "eiku-east-idle-256",
+      "eiku-west-idle-256",
+      "eiku-north-idle-256",
+      "eiku-south-idle-256"
+    ],
+    "imageSampling": {
+      "enabled": true,
+      "quality": "low"
+    },
+    "worldView": [
+      250,
+      467,
+      820,
+      730
+    ]
+  },
+  {
+    "name": "wide",
+    "device": "phone",
+    "readyMs": 894,
+    "zoom": 1.3,
+    "backing": [
+      867,
+      400
+    ],
+    "cssCanvas": [
+      851.8125,
+      393
+    ],
+    "dpr": 3,
+    "backend": "Canvas",
+    "idleFrame": [
+      1,
+      256,
+      256
+    ],
+    "atlas": "eiku-south-idle-256",
+    "screenSilhouetteCssPx": 117.06820803797467,
+    "screenSilhouettePct": 29.78834810126582,
+    "hudPct": 5.902526900149491,
+    "decodedRGBABytes": 56573788,
+    "uniqueTextureSources": 61,
+    "staticFallbacks": 4,
+    "tierMotionKeys": [
+      "eiku-east-run-256",
+      "eiku-north-idle-256",
+      "eiku-south-run-256",
+      "eiku-north-run-256",
+      "eiku-east-idle-256",
+      "eiku-west-run-256",
+      "eiku-west-idle-256",
+      "eiku-south-idle-256"
+    ],
+    "imageSampling": {
+      "enabled": true,
+      "quality": "low"
+    },
+    "worldView": [
+      202,
+      444,
+      869,
+      752
+    ]
+  },
+  {
+    "name": "close",
+    "device": "phone",
+    "readyMs": 819,
+    "zoom": 1.7,
+    "backing": [
+      867,
+      400
+    ],
+    "cssCanvas": [
+      851.8125,
+      393
+    ],
+    "dpr": 3,
+    "backend": "Canvas",
+    "idleFrame": [
+      1,
+      256,
+      256
+    ],
+    "atlas": "eiku-south-idle-256",
+    "screenSilhouetteCssPx": 153.08919512658224,
+    "screenSilhouettePct": 38.95399367088607,
+    "hudPct": 5.902526900149491,
+    "decodedRGBABytes": 56573788,
+    "uniqueTextureSources": 61,
+    "staticFallbacks": 4,
+    "tierMotionKeys": [
+      "eiku-east-run-256",
+      "eiku-north-run-256",
+      "eiku-south-run-256",
+      "eiku-east-idle-256",
+      "eiku-north-idle-256",
+      "eiku-west-run-256",
+      "eiku-west-idle-256",
+      "eiku-south-idle-256"
+    ],
+    "imageSampling": {
+      "enabled": true,
+      "quality": "low"
+    },
+    "worldView": [
+      280,
+      481,
+      790,
+      716
+    ]
+  },
+  {
+    "name": "tier384",
+    "device": "phone",
+    "readyMs": 798,
+    "zoom": 1.52,
+    "backing": [
+      867,
+      400
+    ],
+    "cssCanvas": [
+      851.8125,
+      393
+    ],
+    "dpr": 3,
+    "backend": "Canvas",
+    "idleFrame": [
+      1,
+      384,
+      384
+    ],
+    "atlas": "eiku-south-idle-384",
+    "screenSilhouetteCssPx": 136.018872,
+    "screenSilhouettePct": 34.6104,
+    "hudPct": 5.902526900149491,
+    "decodedRGBABytes": 106053468,
+    "uniqueTextureSources": 61,
+    "staticFallbacks": 4,
+    "tierMotionKeys": [
+      "eiku-east-run-384",
+      "eiku-south-run-384",
+      "eiku-north-run-384",
+      "eiku-west-run-384",
+      "eiku-east-idle-384",
+      "eiku-north-idle-384",
+      "eiku-west-idle-384",
+      "eiku-south-idle-384"
+    ],
+    "imageSampling": {
+      "enabled": true,
+      "quality": "low"
+    },
+    "worldView": [
+      250,
+      467,
+      820,
+      730
+    ]
+  },
+  {
+    "name": "baseline-tablet",
+    "device": "tablet",
+    "readyMs": 1351,
+    "zoom": 1.3,
+    "backing": [
+      573,
+      400
+    ],
+    "cssCanvas": [
+      1194,
+      833.5
+    ],
+    "dpr": 2,
+    "backend": "WebGL",
+    "idleFrame": [
+      0,
+      256,
+      256
+    ],
+    "atlas": "eiku-south-idle-256",
+    "screenSilhouetteCssPx": 248.28588142405064,
+    "screenSilhouettePct": 29.78834810126582,
+    "hudPct": 2.962398328869088,
+    "decodedRGBABytes": 56049500,
+    "uniqueTextureSources": 60,
+    "staticFallbacks": 4,
+    "tierMotionKeys": [
+      "eiku-east-run-256",
+      "eiku-north-run-256",
+      "eiku-south-run-256",
+      "eiku-west-run-256",
+      "eiku-east-idle-256",
+      "eiku-north-idle-256",
+      "eiku-west-idle-256",
+      "eiku-south-idle-256"
+    ],
+    "imageSampling": {
+      "antialias": true
+    },
+    "worldView": [
+      315,
+      444,
+      756,
+      752
+    ]
+  },
+  {
+    "name": "tablet",
+    "device": "tablet",
+    "readyMs": 1047,
+    "zoom": 1.52,
+    "backing": [
+      573,
+      400
+    ],
+    "cssCanvas": [
+      1194,
+      833.5
+    ],
+    "dpr": 2,
+    "backend": "WebGL",
+    "idleFrame": [
+      1,
+      256,
+      256
+    ],
+    "atlas": "eiku-south-idle-256",
+    "screenSilhouetteCssPx": 290.3034921265822,
+    "screenSilhouettePct": 34.82945316455696,
+    "hudPct": 2.21465636893821,
+    "decodedRGBABytes": 56573788,
+    "uniqueTextureSources": 61,
+    "staticFallbacks": 4,
+    "tierMotionKeys": [
+      "eiku-east-run-256",
+      "eiku-north-run-256",
+      "eiku-south-run-256",
+      "eiku-west-idle-256",
+      "eiku-west-run-256",
+      "eiku-east-idle-256",
+      "eiku-north-idle-256",
+      "eiku-south-idle-256"
+    ],
+    "imageSampling": {
+      "antialias": true
+    },
+    "worldView": [
+      347,
+      467,
+      724,
+      730
+    ]
+  },
+  {
+    "name": "low",
+    "device": "phone",
+    "readyMs": 793,
+    "zoom": 1.52,
+    "backing": [
+      867,
+      400
+    ],
+    "cssCanvas": [
+      851.8125,
+      393
+    ],
+    "dpr": 3,
+    "backend": "Canvas",
+    "idleFrame": [
+      1,
+      256,
+      256
+    ],
+    "atlas": "eiku-south-idle-256",
+    "screenSilhouetteCssPx": 136.87975093670883,
+    "screenSilhouettePct": 34.82945316455696,
+    "hudPct": 5.902526900149491,
+    "decodedRGBABytes": 56049500,
+    "uniqueTextureSources": 60,
+    "staticFallbacks": 4,
+    "tierMotionKeys": [
+      "eiku-east-run-256",
+      "eiku-north-run-256",
+      "eiku-south-run-256",
+      "eiku-west-run-256",
+      "eiku-east-idle-256",
+      "eiku-west-idle-256",
+      "eiku-north-idle-256",
+      "eiku-south-idle-256"
+    ],
+    "imageSampling": {
+      "enabled": true,
+      "quality": "low"
+    },
+    "worldView": [
+      250,
+      467,
+      820,
+      730
+    ]
+  }
+]

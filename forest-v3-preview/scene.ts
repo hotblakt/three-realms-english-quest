@@ -46,12 +46,13 @@ function button(parent: Element, text: string, click: () => void) {
   return result;
 }
 
-export function alphaScene(Base: ForestClass): ForestClass {
+export function alphaScene(Base: ForestClass, presentation: { database?: string; audioKey?: string; cinematic?: boolean } = {}): ForestClass {
   return class ForestAlpha extends Base {
-    private readonly save = new AlphaSave();
+    private readonly save = new AlphaSave(undefined, presentation.database);
     private progress = initialProgress();
     private active?: EncounterId;
-    private readonly audio = new ForestAudio();
+    private readonly audio = new ForestAudio(presentation.audioKey);
+    private readonly cinematicSigns: Phaser.GameObjects.Text[] = [];
     private readonly v2 = new URLSearchParams(location.search).get('combat') !== 'baseline';
     private ultimateButton!: HTMLButtonElement;
     private combatStatus!: HTMLOutputElement;
@@ -183,6 +184,7 @@ export function alphaScene(Base: ForestClass): ForestClass {
       } catch {
         this.storageWarning('暫時無法讀取試玩存檔。原存檔已保留。');
       }
+      if (presentation.cinematic) this.events.once('cinematic-hud-request', this.updateHud, this);
       this.loaded = true;
       void this.loadCompanion();
       void prepareEnemyAtlas(this, this.lifecycle.signal).catch(() => {
@@ -362,8 +364,9 @@ export function alphaScene(Base: ForestClass): ForestClass {
         [1016, 295, '守衛清地 →'],
       ] as const;
       for (const [x, y, label] of signs) {
-        this.add.text(x, y, label, { fontSize: '14px', color: '#fff0c4', backgroundColor: '#1c3429',
+        const sign = this.add.text(x, y, label, { fontSize: '14px', color: '#fff0c4', backgroundColor: '#1c3429',
           padding: { x: 5, y: 3 } }).setOrigin(.5, 1).setDepth(y - 1);
+        if (presentation.cinematic) this.cinematicSigns.push(sign);
       }
     }
 
@@ -386,6 +389,9 @@ export function alphaScene(Base: ForestClass): ForestClass {
         return;
       }
       this.active = id;
+      for (const sign of this.cinematicSigns) {
+        sign.setVisible(distance(sign, encounterAreas[id].entry) >= 135);
+      }
       this.audio.setMode(id === 'mosswood-guardian' ? 'guardian' : 'combat');
       this.flashAt.clear();
       this.enemyAim.clear();
@@ -408,6 +414,7 @@ export function alphaScene(Base: ForestClass): ForestClass {
       for (const bolt of this.bolts.values()) bolt.destroy();
       this.bolts.clear();
       this.active = undefined;
+      this.cinematicSigns.forEach(sign => sign.setVisible(true));
       this.audio.setMode('forest');
       this.bossStatus.hidden = true;
       this.combatFeedback.clear();
@@ -422,6 +429,7 @@ export function alphaScene(Base: ForestClass): ForestClass {
 
     private updateHud() {
       const hud = this.encounter.hud;
+      if (presentation.cinematic) this.events.emit('cinematic-hud', hud);
       const info = this.active
         ? `體力 ${hud.health}／5　風力 ${hud.spirit}／4${hud.practice ? '　練習' : ''}`
         : `風印 ${this.progress.seals}　${this.progress.companion.collected ? '疾風・羈絆 ' + this.progress.companion.bondStage : '探索霧竹林'}`;
@@ -714,7 +722,7 @@ export function alphaScene(Base: ForestClass): ForestClass {
           }).setOrigin(.5).setDepth(1302);
           if (reduced) this.time.delayedCall(290, () => number.destroy());
           else this.tweens.add({ targets: number, y: number.y - 12, alpha: 0, duration: 290, onComplete: () => number.destroy() });
-          if (!reduced && event.hpDelta <= -2) this.cameras.main.shake(65, .0015);
+          if (!reduced && event.hpDelta <= -2) this.cameras.main.shake(65, presentation.cinematic ? .00075 : .0015);
           if (!reduced) for (const side of [-1, 1]) {
             const spark = this.add.circle(target.x, target.y - 18, 2, 0xfde5a1).setDepth(1301);
             this.tweens.add({ targets: spark, x: target.x + side * 14, y: spark.y - 9, alpha: 0,

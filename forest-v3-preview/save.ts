@@ -29,11 +29,11 @@ function record(value: unknown, unlocked: boolean): AlphaRecord {
 export class AlphaSave implements RewardStorage {
   private database?: Promise<IDBDatabase>;
 
-  constructor(private readonly windBlade = () => loadChapter() === 'complete') {}
+  constructor(private readonly windBlade = () => loadChapter() === 'complete', private readonly databaseName = alphaDatabase) {}
 
   private connect(): Promise<IDBDatabase> {
     this.database ??= new Promise((resolve, reject) => {
-      const request = indexedDB.open(alphaDatabase, 1);
+      const request = indexedDB.open(this.databaseName, 1);
       let disconnected = false;
       const stop = (error: unknown) => {
         disconnected = true;

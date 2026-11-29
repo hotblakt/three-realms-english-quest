@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repository": "hotblakt/three-realms-english-quest",
-  "updatedAt": "2026-11-28T15:07:55.789Z",
+  "updatedAt": "2026-11-29T00:39:56.880Z",
   "stable": {
     "label": "霧竹林 2.0",
     "commit": "62e590f665781822ac48bf691e6507f920bf6b68",
@@ -1001,14 +1001,20 @@
           "kind": "repository",
           "ref": "docs/forest-v3-production-plan.md",
           "label": "8C-1 本機品質檢查、連續首戰對照與聲音驗證通過；真機及主觀體驗待複驗"
+        },
+        {
+          "kind": "repository",
+          "ref": "pr:46",
+          "label": "PR #46 Pages 工作 46205109734 經核對成功"
+        },
+        {
+          "kind": "reported",
+          "ref": "docs/forest-v3-production-plan.md",
+          "label": "製作人回報實際遊戲畫面仍明顯低於概念品質目標"
         }
       ],
       "blockers": [],
-      "nextAction": {
-        "role": "Producer",
-        "label": "用 iPhone Safari 盲測首戰連斬與聲音",
-        "prompt": "請以同一裝置連續從南口試玩 PR #45 與 8C-1 候選，記下能否自然打出三連斬、能否聽清預警及哪個版本較好玩。"
-      },
+      "nextAction": null,
       "limitations": [
         "敵人視覺已通過 6/6，遊玩評分 3/5",
         "8B-1 兩項正式動畫拒收，混合技術與本次音訊仍待實機驗收"
@@ -1062,6 +1068,77 @@
             "kind": "repository",
             "ref": "docs/forest-v3-production-plan.md",
             "label": "已整合 Alpha，測試範圍與限制見交接紀錄"
+          }
+        }
+      ]
+    },
+    {
+      "id": "forest-cinematic-benchmark-v2",
+      "milestone": "8D-1",
+      "title": "電影感森林畫面與 HUD 候選",
+      "role": "Codex",
+      "stream": "production",
+      "priority": 8,
+      "dependencies": [
+        "forest-v3-world-geometry",
+        "forest-v3-domain"
+      ],
+      "status": "awaiting_review",
+      "sourceBranch": "feat/forest-cinematic-benchmark-v2",
+      "sourceCommit": null,
+      "pr": null,
+      "deployment": null,
+      "acceptance": [
+        "既有石燈試煉可玩且預警清楚",
+        "同裝置比較原版與候選構圖及 HUD",
+        "保留低畫質與獨立存檔"
+      ],
+      "evidence": [
+        {
+          "kind": "repository",
+          "ref": "docs/forest-v3-production-plan.md",
+          "label": "已建立隔離的電影感可玩候選，真機構圖、效能及整體品質待核准"
+        },
+        {
+          "kind": "reported",
+          "ref": "docs/forest-v3-production-plan.md",
+          "label": "製作人回報實際遊戲畫面仍明顯低於概念品質目標"
+        }
+      ],
+      "limitations": [
+        "只有既有素材的視覺原型",
+        "真機 Safari 與正式視覺驗收待辦"
+      ],
+      "blockers": [],
+      "nextAction": {
+        "role": "Producer",
+        "label": "在 iPhone Safari 對照石燈試煉的電影感構圖",
+        "prompt": "請以相同裝置比較 PR #46 與 1.52 倍候選，先確認影空與敵人清楚、橙色預警與退出方向仍可辨，再回報是否採用這份構圖。"
+      },
+      "writeScopes": [
+        "forest-cinematic-preview",
+        "forest-batch-b-preview/boot.ts",
+        "forest-v3-preview",
+        "tests/forest-v3",
+        "docs/production/forest-cinematic-benchmark-v2.md"
+      ],
+      "history": [
+        {
+          "status": "ready",
+          "at": "2026-11-29T00:34:23.451Z",
+          "evidence": {
+            "kind": "reported",
+            "ref": "docs/forest-v3-production-plan.md",
+            "label": "製作人回報實際遊戲畫面仍明顯低於概念品質目標"
+          }
+        },
+        {
+          "status": "awaiting_review",
+          "at": "2026-11-29T00:34:23.451Z",
+          "evidence": {
+            "kind": "repository",
+            "ref": "docs/forest-v3-production-plan.md",
+            "label": "已建立隔離的電影感可玩候選，真機構圖、效能及整體品質待核准"
           }
         }
       ]
@@ -1723,6 +1800,70 @@
       },
       "metrics": {
         "totalSeconds": 841,
+        "engineeringSeconds": null,
+        "testingSeconds": null,
+        "waitingSeconds": null,
+        "retrySeconds": null,
+        "humanSeconds": 0,
+        "paidCredits": 0,
+        "costUsd": 0,
+        "assetAccepted": null,
+        "assetReviewed": null,
+        "firstPassAccepted": null,
+        "firstPassReviewed": null,
+        "reworked": null,
+        "verificationSeconds": null,
+        "deploymentSeconds": null
+      },
+      "quality": "pass"
+    },
+    {
+      "id": "pr46-pages-release",
+      "task": "forest-v3-scene-integration",
+      "attempt": 9,
+      "revision": 1,
+      "commit": "2156ca31f0a226d782349a92a865131d61bc653e",
+      "pr": 46,
+      "scope": "PR #46 GitHub Pages 原部署",
+      "evidence": {
+        "kind": "repository",
+        "ref": "pr:46",
+        "label": "PR #46 Pages 工作 46205109734 經核對成功"
+      },
+      "metrics": {
+        "totalSeconds": null,
+        "engineeringSeconds": null,
+        "testingSeconds": null,
+        "waitingSeconds": null,
+        "retrySeconds": null,
+        "humanSeconds": null,
+        "paidCredits": null,
+        "costUsd": null,
+        "assetAccepted": null,
+        "assetReviewed": null,
+        "firstPassAccepted": null,
+        "firstPassReviewed": null,
+        "reworked": null,
+        "verificationSeconds": null,
+        "deploymentSeconds": null
+      },
+      "quality": "pass"
+    },
+    {
+      "id": "forest-cinematic-v2-paired-evidence",
+      "task": "forest-cinematic-benchmark-v2",
+      "attempt": 1,
+      "revision": 1,
+      "commit": null,
+      "pr": null,
+      "scope": "從開始到完成建置和配對取證",
+      "evidence": {
+        "kind": "repository",
+        "ref": "docs/forest-v3-production-plan.md",
+        "label": "已建立隔離的電影感可玩候選，真機構圖、效能及整體品質待核准"
+      },
+      "metrics": {
+        "totalSeconds": 735,
         "engineeringSeconds": null,
         "testingSeconds": null,
         "waitingSeconds": null,

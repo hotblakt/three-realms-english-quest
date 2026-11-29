@@ -73,7 +73,7 @@ test('closeout removes obsolete prompts and exposes the next eligible producer h
   const data = validateRegistry(registry());
   const closed = data.tasks.filter(task => task.id.startsWith('mission-control-'));
   assert.ok(closed.every(task => task.status === 'completed' && task.nextAction === null));
-  assert.equal(nextProducerAction(data.tasks).id, 'forest-v3-scene-integration');
+  assert.equal(nextProducerAction(data.tasks).id, 'forest-cinematic-benchmark-v2');
   const contract = data.tasks.find(task => task.id === 'batch001-producer-review');
   assert.equal(contract.status, 'completed');
   assert.equal(contract.nextAction, null);
