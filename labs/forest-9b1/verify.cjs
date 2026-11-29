@@ -29,7 +29,7 @@ const context = vm.createContext({
 });
 context.window=context;
 const script = html.split('<script>')[1].split('</script>')[0];
-vm.runInContext(script.replace(/return \{[^}]*\};\n\}\)\(\);\s*$/, 'window.inspect = expression => eval(expression); return {};\n})();'), context);
+vm.runInContext(script, context);
 const get = expr=>context.inspect(expr);
 function tick(ms) { now+=ms; simulateFrame(now); }
 function key(key,type='keydown') { handlers.get(type)({key,preventDefault:noop}); }
