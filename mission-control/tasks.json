@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repository": "hotblakt/three-realms-english-quest",
-  "updatedAt": "2026-11-29T00:39:56.880Z",
+  "updatedAt": "2026-11-29T01:50:40Z",
   "stable": {
     "label": "霧竹林 2.0",
     "commit": "62e590f665781822ac48bf691e6507f920bf6b68",
@@ -1103,6 +1103,11 @@
           "kind": "reported",
           "ref": "docs/forest-v3-production-plan.md",
           "label": "製作人回報實際遊戲畫面仍明顯低於概念品質目標"
+        },
+        {
+          "kind": "reported",
+          "ref": "docs/forest-3d-lab.md",
+          "label": "製作人偏好模式 D，七項評分均為 3/5，整體視覺品質差距仍大"
         }
       ],
       "limitations": [
@@ -1110,11 +1115,7 @@
         "真機 Safari 與正式視覺驗收待辦"
       ],
       "blockers": [],
-      "nextAction": {
-        "role": "Producer",
-        "label": "在 iPhone Safari 對照石燈試煉的電影感構圖",
-        "prompt": "請以相同裝置比較 PR #46 與 1.52 倍候選，先確認影空與敵人清楚、橙色預警與退出方向仍可辨，再回報是否採用這份構圖。"
-      },
+      "nextAction": null,
       "writeScopes": [
         "forest-cinematic-preview",
         "forest-batch-b-preview/boot.ts",
@@ -1139,6 +1140,69 @@
             "kind": "repository",
             "ref": "docs/forest-v3-production-plan.md",
             "label": "已建立隔離的電影感可玩候選，真機構圖、效能及整體品質待核准"
+          }
+        }
+      ]
+    },
+    {
+      "id": "technology-renaissance-3d-poc",
+      "milestone": "9A-1",
+      "title": "霧竹林即時 3D 技術試驗",
+      "role": "Codex",
+      "stream": "production",
+      "priority": 8,
+      "dependencies": [
+        "forest-v3-world-geometry",
+        "forest-v3-domain"
+      ],
+      "status": "awaiting_review",
+      "sourceBranch": "feat/technology-renaissance-3d-poc",
+      "sourceCommit": null,
+      "pr": null,
+      "deployment": null,
+      "acceptance": [
+        "三種相機下能操作移動、揮劍與閃避",
+        "以原始畫面和實測成本比較構圖",
+        "既有 Phaser 森林可獨立遊玩"
+      ],
+      "evidence": [
+        {
+          "kind": "repository",
+          "ref": "docs/forest-3d-lab.md",
+          "label": "已交付獨立 WebGL2 試驗場與量測說明"
+        }
+      ],
+      "limitations": [
+        "暫用程序幾何角色，正式影空與加權骨架待驗證",
+        "實機 Safari 畫質和效能待驗證"
+      ],
+      "blockers": [],
+      "nextAction": {
+        "role": "Producer",
+        "label": "在 iPhone Safari 對照正交和低角度的作戰可讀性",
+        "prompt": "請在可提供分支建置的測試環境，以同一台 iPhone、同一個練習點和低畫質試玩正交及低角度。請回報哪個角度較能兼顧角色、風靈預警與退路。"
+      },
+      "writeScopes": [
+        "forest-3d-lab",
+        "docs/forest-3d-lab.md",
+        "docs/production/forest-3d-evidence",
+        "tests/forest-v3/technical-3d.test.mjs",
+        "tests/forest-v3/technical-3d-browser.mjs",
+        "mission-control/tasks.json",
+        "tests/mission-control.test.mjs",
+        "package.json",
+        "package-lock.json",
+        "tsconfig.json",
+        "vite.config.ts"
+      ],
+      "history": [
+        {
+          "status": "awaiting_review",
+          "at": "2026-11-29T01:50:40Z",
+          "evidence": {
+            "kind": "repository",
+            "ref": "docs/forest-3d-lab.md",
+            "label": "已交付獨立 WebGL2 試驗場與量測說明"
           }
         }
       ]
