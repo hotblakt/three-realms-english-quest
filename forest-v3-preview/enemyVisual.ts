@@ -77,7 +77,7 @@ export class EnemyVisual {
   }
 
   draw(point: Point, phase: EnemyPhase, health: number, now: number, hit: boolean,
-    heroHeight: number, aim?: EnemyDirection, preview = false) {
+    heroHeight: number, aim?: EnemyDirection, preview = false, maxHealth: number = enemies[this.kind].health) {
     if (this.last && !aim) this.direction = enemyDirection({ x: point.x - this.last.x, y: point.y - this.last.y }, this.direction);
     if (aim) this.direction = aim;
     const moved = this.last && Math.hypot(point.x - this.last.x, point.y - this.last.y) >= .12;
@@ -139,7 +139,7 @@ export class EnemyVisual {
     const labelY = -Math.max(height + rise, guardian ? 47 : 35) - 9;
     this.label.setY(labelY).setVisible(!guardian || preview || vulnerable);
     this.backing.setY(labelY + 5).setVisible(!preview && !guardian);
-    this.bar.setY(labelY + 5).setScale(health / enemies[this.kind].health, 1).setVisible(!preview && !guardian);
+    this.bar.setY(labelY + 5).setScale(health / maxHealth, 1).setVisible(!preview && !guardian);
   }
 
   private burst(point: Point, defeat: boolean) {

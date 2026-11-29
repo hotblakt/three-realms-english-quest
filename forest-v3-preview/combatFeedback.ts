@@ -18,14 +18,16 @@ export class CombatFeedback {
     this.ghosts = Array.from({ length: 3 }, () => scene.add.image(0, 0, '__DEFAULT').setVisible(false));
   }
 
-  slash(origin: Point, facing: Point, now: number) {
+  slash(origin: Point, facing: Point, now: number, stage = 1) {
     const angle = Math.atan2(facing.y, facing.x);
     const x = origin.x;
     const y = origin.y - 30;
+    const radius = stage === 3 ? 54 : stage === 2 ? 45 : 40;
+    const bias = stage === 2 ? -.26 : 0;
     const arc = this.sword.clear().setVisible(true).setAlpha(1);
-    arc.lineStyle(8, 0x8ae9ca, .75).beginPath().arc(x, y, 40, angle - .96, angle + .89).strokePath();
-    arc.lineStyle(3, 0xfff2be, 1).beginPath().arc(x, y, 43, angle - .87, angle + .83).strokePath();
-    arc.lineStyle(2, 0xb8fce4, .85).beginPath().arc(x, y, 31, angle - .9, angle + .42).strokePath();
+    arc.lineStyle(8, 0x8ae9ca, .75).beginPath().arc(x, y, radius, angle - .96 + bias, angle + .89 + bias).strokePath();
+    arc.lineStyle(stage === 3 ? 5 : 3, 0xfff2be, 1).beginPath().arc(x, y, radius + 3, angle - .87 + bias, angle + .83 + bias).strokePath();
+    arc.lineStyle(2, 0xb8fce4, .85).beginPath().arc(x, y, radius - 9, angle - .9, angle + .42).strokePath();
     this.swordUntil = now + tuning.swordWindup + tuning.swordActive;
   }
 

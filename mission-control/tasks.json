@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repository": "hotblakt/three-realms-english-quest",
-  "updatedAt": "2026-11-28T13:26:54.653Z",
+  "updatedAt": "2026-11-28T15:07:55.789Z",
   "stable": {
     "label": "霧竹林 2.0",
     "commit": "62e590f665781822ac48bf691e6507f920bf6b68",
@@ -981,18 +981,37 @@
           "kind": "repository",
           "ref": "docs/forest-v3-production-plan.md",
           "label": "三敵造型已獲核准；固定提交 c11edc448fc303398c01f16da457660e270aba86 的交付已核對，執行期與動畫待驗收"
+        },
+        {
+          "kind": "reported",
+          "ref": "pr:45",
+          "label": "製作人敵人視覺驗收 6/6，畫面 4/5，遊玩 3/5"
+        },
+        {
+          "kind": "repository",
+          "ref": "pr:45",
+          "label": "PR #45 來源與 Pages 成功 run 46150570619 已核對"
+        },
+        {
+          "kind": "reported",
+          "ref": "docs/forest-v3-production-plan.md",
+          "label": "8B-1 東向揮劍及閃避均拒收，使用 40 點、剩餘 760 點，原回報耗時 477 秒"
+        },
+        {
+          "kind": "repository",
+          "ref": "docs/forest-v3-production-plan.md",
+          "label": "8C-1 本機品質檢查、連續首戰對照與聲音驗證通過；真機及主觀體驗待複驗"
         }
       ],
       "blockers": [],
       "nextAction": {
         "role": "Producer",
-        "label": "以 iPhone Safari 驗收三種敵人的場上辨識",
-        "prompt": "請在同一 8A-2 候選版本看竹芽、風籽、苔木守衛，優先檢查竹冠下輪廓、近戰預警及守衛可攻擊時的提示。"
+        "label": "用 iPhone Safari 盲測首戰連斬與聲音",
+        "prompt": "請以同一裝置連續從南口試玩 PR #45 與 8C-1 候選，記下能否自然打出三連斬、能否聽清預警及哪個版本較好玩。"
       },
       "limitations": [
-        "Combat Experience 1.0 功能驗收通過，整體體驗 3/5",
-        "三敵造型已核准，執行期外觀與正式動畫仍需分開驗收",
-        "疾風靜態外觀及比例已獲核准，動畫待驗收"
+        "敵人視覺已通過 6/6，遊玩評分 3/5",
+        "8B-1 兩項正式動畫拒收，混合技術與本次音訊仍待實機驗收"
       ],
       "status": "awaiting_review",
       "id": "forest-v3-scene-integration",
@@ -1585,6 +1604,134 @@
         "costUsd": 0,
         "assetAccepted": 10,
         "assetReviewed": 12,
+        "firstPassAccepted": null,
+        "firstPassReviewed": null,
+        "reworked": null,
+        "verificationSeconds": null,
+        "deploymentSeconds": null
+      },
+      "quality": "pass"
+    },
+    {
+      "attempt": 5,
+      "id": "pr45-enemy-producer-acceptance",
+      "scope": "敵人視覺實機驗收",
+      "evidence": {
+        "kind": "reported",
+        "ref": "pr:45",
+        "label": "製作人敵人視覺驗收 6/6，畫面 4/5，遊玩 3/5"
+      },
+      "pr": 45,
+      "commit": "19d23f105490ca4f8bb090dfb374e91a6d99f22f",
+      "quality": "pass",
+      "task": "forest-v3-scene-integration",
+      "revision": 1,
+      "metrics": {
+        "totalSeconds": null,
+        "engineeringSeconds": null,
+        "testingSeconds": null,
+        "waitingSeconds": null,
+        "retrySeconds": null,
+        "humanSeconds": null,
+        "paidCredits": null,
+        "costUsd": null,
+        "assetAccepted": null,
+        "assetReviewed": null,
+        "firstPassAccepted": null,
+        "firstPassReviewed": null,
+        "reworked": null,
+        "verificationSeconds": null,
+        "deploymentSeconds": null
+      }
+    },
+    {
+      "attempt": 6,
+      "id": "pr45-pages-release",
+      "scope": "GitHub Pages 原部署",
+      "evidence": {
+        "kind": "repository",
+        "ref": "pr:45",
+        "label": "PR #45 來源與 Pages 成功 run 46150570619 已核對"
+      },
+      "pr": 45,
+      "commit": "19d23f105490ca4f8bb090dfb374e91a6d99f22f",
+      "quality": "pass",
+      "task": "forest-v3-scene-integration",
+      "revision": 1,
+      "metrics": {
+        "totalSeconds": null,
+        "engineeringSeconds": null,
+        "testingSeconds": null,
+        "waitingSeconds": null,
+        "retrySeconds": null,
+        "humanSeconds": null,
+        "paidCredits": null,
+        "costUsd": null,
+        "assetAccepted": null,
+        "assetReviewed": null,
+        "firstPassAccepted": null,
+        "firstPassReviewed": null,
+        "reworked": null,
+        "verificationSeconds": null,
+        "deploymentSeconds": null
+      }
+    },
+    {
+      "attempt": 7,
+      "id": "east-framesprite-8b1-pilot",
+      "scope": "兩項動畫試驗",
+      "evidence": {
+        "kind": "reported",
+        "ref": "docs/forest-v3-production-plan.md",
+        "label": "8B-1 東向揮劍及閃避均拒收，使用 40 點、剩餘 760 點，原回報耗時 477 秒"
+      },
+      "pr": null,
+      "commit": null,
+      "quality": "fail",
+      "task": "forest-v3-scene-integration",
+      "revision": 1,
+      "metrics": {
+        "totalSeconds": 477,
+        "engineeringSeconds": null,
+        "testingSeconds": null,
+        "waitingSeconds": null,
+        "retrySeconds": null,
+        "humanSeconds": null,
+        "paidCredits": 40,
+        "costUsd": null,
+        "assetAccepted": 0,
+        "assetReviewed": 2,
+        "firstPassAccepted": null,
+        "firstPassReviewed": null,
+        "reworked": null,
+        "verificationSeconds": null,
+        "deploymentSeconds": null
+      }
+    },
+    {
+      "id": "forest-combat-audio-v2-verification",
+      "task": "forest-v3-scene-integration",
+      "attempt": 8,
+      "revision": 1,
+      "commit": null,
+      "pr": null,
+      "scope": "8C-1 從開始到候選本機驗證完成",
+      "evidence": {
+        "kind": "repository",
+        "ref": "docs/forest-v3-production-plan.md",
+        "label": "8C-1 本機品質檢查、連續首戰對照與聲音驗證通過；真機及主觀體驗待複驗"
+      },
+      "metrics": {
+        "totalSeconds": 841,
+        "engineeringSeconds": null,
+        "testingSeconds": null,
+        "waitingSeconds": null,
+        "retrySeconds": null,
+        "humanSeconds": 0,
+        "paidCredits": 0,
+        "costUsd": 0,
+        "assetAccepted": null,
+        "assetReviewed": null,
         "firstPassAccepted": null,
         "firstPassReviewed": null,
         "reworked": null,

@@ -42,6 +42,7 @@ export interface PlayerInput {
   sword?: boolean;
   dodge?: boolean;
   windBlade?: boolean;
+  ultimate?: boolean;
 }
 export type Phase = 'explore' | 'active' | 'paused' | 'settlement' | 'failed' | 'cleared';
 export type HitResult = 'hit' | 'shell' | 'protected' | 'dodge';
@@ -64,7 +65,9 @@ export interface EventPayloads {
   EncounterFailed: { checkpointId: string };
   EncounterCleared: { rewardId?: string; firstClear: boolean };
   RewardCommitted: { rewardId: string; firstClear: boolean };
-  ActionStarted: { action: 'sword' | 'windBlade' | 'dodge'; origin: Point; facing: Point };
+  ActionStarted: { action: 'sword' | 'windBlade' | 'dodge' | 'ultimate'; origin: Point; facing: Point; stage?: number };
+  PerfectDodge: { attackId: string };
+  CounterLanded: { attackId: string };
   ArenaExited: { landmarkId: string; checkpointId: string };
 }
 export type CombatEventOf<K extends keyof EventPayloads> = Readonly<{
@@ -82,6 +85,9 @@ export interface HudState {
   dodgeReadyAt: number;
   windBladeReadyAt: number;
   counterDeadline?: number;
+  comboStage?: number;
+  ultimateCharge?: number;
+  ultimateSpent?: boolean;
   practice: boolean;
 }
 export type AnimationCue = {

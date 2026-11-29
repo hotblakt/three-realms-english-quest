@@ -78,3 +78,7 @@ graph TD
 ## 8A-2 敵人視覺候選
 
 Combat Experience 1.0 的 iPhone Safari 功能驗收為 6/6，整體體驗 3/5。製作人核准三個敵人的原始造型。圖集核驗、方向備援、實際渲染與候選效能見 [敵人視覺交接](production/forest-enemy-visuals.md)。新的執行期外觀及正式動畫各自待驗收。
+
+## 8C-1 戰鬥與音訊候選
+
+PR #45 的部署工作已確認成功。製作人驗收敵人視覺 6/6，畫面 4/5，遊玩 3/5。8B-1 的兩個東向動作候選維持拒收。候選平衡、實際試玩取證、聲音來源和混合動畫策略見 [戰鬥與音訊交接](production/forest-combat-audio-v2.md)。

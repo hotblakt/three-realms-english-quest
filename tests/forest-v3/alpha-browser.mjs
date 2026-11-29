@@ -96,7 +96,10 @@ for(const [name, viewport, renderer, mobile] of [
        assert.ok(Math.abs(stop.x-612.34)<.1 && Math.abs(stop.y-481)<.1,JSON.stringify(stop));
        stops.push(stop.x);
      } finally { await page.keyboard.up('ArrowRight'); }
-     if(dodging) await page.waitForTimeout(180);
+     if(dodging) await page.waitForFunction(()=>{
+       const scene=window.__alphaTestGame.scene.getScene('misty-forest');
+       return scene.time.now>=scene.player.dodgeUntil && scene.player.body.velocity.lengthSq()===0;
+     });
    }
    return stops;
  };
@@ -119,6 +122,7 @@ for(const [name, viewport, renderer, mobile] of [
  const alphaCreek=await checkCreek();
  console.error(name, renderer, 'creek:', stableCreek, alphaCreek);
  await set(197,440);
+ await page.waitForFunction(()=>document.querySelector('#forest-message')?.textContent.includes('發現藏在瀑布小徑的寶箱'));
  await interact();
  await page.waitForFunction(()=>window.__alphaTestGame.scene.getScene('misty-forest').progress.treasures.includes('west-chest'));
  await set(920,145);
@@ -126,12 +130,14 @@ for(const [name, viewport, renderer, mobile] of [
  await interact();
  const dialog=page.getByRole('dialog');
  await dialog.waitFor();
+ assert.equal(await page.evaluate(()=>window.__alphaTestGame.scene.getScene('misty-forest').audio.ducked),true);
  await dialog.getByRole('button',{name:'開啟麥克風'}).click();
  if(mobile){
   await dialog.getByText('這次無法使用麥克風。可以重試或用輔助練習。').waitFor();
   await dialog.getByRole('button',{name:'完成輔助練習'}).click();
  }
  await dialog.waitFor({state:'hidden'});
+ await page.waitForFunction(()=>!window.__alphaTestGame.scene.getScene('misty-forest').audio.ducked);
  await page.waitForFunction(()=>window.__alphaTestGame.scene.getScene('misty-forest').progress.companion.collected);
  await page.waitForFunction(()=>window.__alphaTestGame.scene.getScene('misty-forest').companion?.visible);
  await capture('shrine');
@@ -148,7 +154,8 @@ for(const [name, viewport, renderer, mobile] of [
  await interact();
  await page.waitForFunction(()=>window.__alphaTestGame.scene.getScene('misty-forest').active==='east-wind-pair');
  await walk('ArrowDown',()=>window.__alphaTestGame.scene.getScene('misty-forest').encounter.playerPosition.y>=496);
- for(let tries=0;tries<8&&(await state()).enemies[0].health===3;tries++){
+ const startingEnemyHealth=(await state()).enemies[0].health;
+ for(let tries=0;tries<8&&(await state()).enemies[0].health===startingEnemyHealth;tries++){
   const player=await state(), foe=player.enemies[0];
   const dx=foe.position.x-player.x,dy=foe.position.y-player.y;
   const key=Math.abs(dx)>Math.abs(dy)?(dx>0?'ArrowRight':'ArrowLeft'):(dy>0?'ArrowDown':'ArrowUp');
@@ -158,7 +165,7 @@ for(const [name, viewport, renderer, mobile] of [
   await page.waitForTimeout(280);
  }
  const combat=await state();
- assert(combat.enemies[0].health<3,JSON.stringify(combat));
+ assert(combat.enemies[0].health<startingEnemyHealth,JSON.stringify(combat));
  await capture('combat');
  await page.getByRole('button',{name:'安全撤退'}).click();
  await page.waitForFunction(()=>!window.__alphaTestGame.scene.getScene('misty-forest').active);
