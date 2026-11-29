@@ -7,6 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "build:character-lab": "tsc --noEmit && vite build --config vite.character-integration.config.ts",
+    "build:environment-lab": "tsc --noEmit && vite build --config vite.character-integration.config.ts --mode environment-art",
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {

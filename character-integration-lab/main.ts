@@ -1,6 +1,6 @@
 import * as T from 'three';
-import { createForest, heightAt } from '../forest-3d-lab/environment';
-import { groundContact } from '../forest-3d-lab/actors';
+import { createForest, heightAt, type ForestParts } from '../forest-3d-lab/environment';
+import { groundContact, makeTraveler } from '../forest-3d-lab/actors';
 import { playerStart } from '../forest-3d-lab/rules';
 import { disposeTree, readCharacter } from './asset';
 import { makeMangaVariant } from './manga';
@@ -21,7 +21,11 @@ const measure = document.querySelector<HTMLButtonElement>('#measure')!;
 const params = new URLSearchParams(location.search);
 if (params.has('capture')) document.body.dataset.capture = '';
 
-function launch() {
+type ArtFactory = (scene: T.Scene, parts: ForestParts, ambient: T.HemisphereLight, key: T.DirectionalLight) =>
+  { set(after: boolean, high: boolean): void; dispose(): void };
+
+function launch(createArt?: ArtFactory) {
+  const forestStyle = document.querySelector<HTMLSelectElement>('#forest-style');
   const context = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
   if (!context) throw new Error('此瀏覽器目前無法啟用 WebGL2。');
   const renderer = new T.WebGLRenderer({ canvas, context });
@@ -34,7 +38,8 @@ function launch() {
   const scene = new T.Scene();
   scene.background = new T.Color(0x90a99e);
   scene.fog = new T.FogExp2(0x8caaa1, 0.045);
-  scene.add(new T.HemisphereLight(0xc6e3ef, 0x423924, 2.1));
+  const ambient = new T.HemisphereLight(0xc6e3ef, 0x423924, 2.1);
+  scene.add(ambient);
   const sun = new T.DirectionalLight(0xffdb9d, 2.45);
   sun.position.set(-7, 13, 7);
   sun.target.position.set(-1, 0, -1);
@@ -44,7 +49,9 @@ function launch() {
   sun.shadow.normalBias = 0.055;
   sun.shadow.mapSize.set(768, 768);
   scene.add(sun, sun.target);
-  const river = createForest(scene);
+  let parts: ForestParts | undefined;
+  const river = createForest(scene, result => { parts = result; });
+  const art = createArt && parts ? createArt(scene, parts, ambient, sun) : undefined;
   river(0, false);
   const [contact, unusedContact] = groundContact(scene);
   unusedContact.removeFromParent();
@@ -52,7 +59,13 @@ function launch() {
   const floor = heightAt(x, z);
   contact.position.set(x, floor + 0.045, z);
   contact.scale.set(1.55, 1, 1.55);
-  contact.visible = false;
+  contact.visible = Boolean(art);
+  const demo = art ? makeTraveler(scene).root : undefined;
+  if (demo) {
+    demo.position.set(x, floor, z);
+    demo.rotation.y = T.MathUtils.degToRad(Number(angle.value));
+  }
+  const demoVariant = demo ? makeMangaVariant(demo) : undefined;
 
   const cinematic = new T.PerspectiveCamera(32, 1, 0.15, 70);
   const detail = new T.PerspectiveCamera(32, 1, 0.05, 70);
@@ -98,7 +111,7 @@ function launch() {
       programs: renderer.info.programs?.length ?? 0,
       stats: character?.stats ?? null, importMs, compileMs,
       mode: mode.value, quality: quality.value, angle: angle.value, view: view.value,
-      frames: frames.length,
+      frames: frames.length, forest: forestStyle?.value, demo: demo?.visible ?? false,
       fps: frames.length ? frames.length * 1000 / frames.reduce((sum, time) => sum + time, 0) : null,
       p50: percentile(0.50), p95: percentile(0.95),
     };
@@ -107,7 +120,7 @@ function launch() {
   function finishSample() {
     measuring = false;
     cancelAnimationFrame(raf);
-    measure.disabled = !character || loading || lost;
+    measure.disabled = (!character && !demo) || loading || lost;
   }
 
   function tick(now: number) {
@@ -125,13 +138,15 @@ function launch() {
   }
 
   function apply(selected = mode.value) {
-    variant?.setMode(selected === 'C', high(), Number(width.value), Number(cut.value), viewport);
+    const activeVariant = character ? variant : demoVariant;
+    activeVariant?.setMode(selected === 'C', high(), Number(width.value), Number(cut.value), viewport);
   }
 
   function update() {
     if (measuring) finishSample();
     frames.length = 0;
     metrics.value = '';
+    art?.set(forestStyle?.value === 'after', high());
     apply();
     render();
   }
@@ -160,10 +175,12 @@ function launch() {
     }
     variant = undefined;
     character = undefined;
-    contact.visible = false;
+    if (demo) demo.visible = true;
+    contact.visible = Boolean(demo);
     compileMs = {};
     importMs = 0;
-    unload.disabled = measure.disabled = true;
+    unload.disabled = true;
+    measure.disabled = !demo;
     renderer.shadowMap.needsUpdate = true;
   }
 
@@ -192,6 +209,7 @@ function launch() {
       character.actor.position.set(x, floor, z);
       character.actor.rotation.y = T.MathUtils.degToRad(Number(angle.value));
       scene.add(character.actor);
+      if (demo) demo.visible = false;
       contact.visible = true;
       renderer.shadowMap.needsUpdate = true;
       for (const style of ['A', 'C']) {
@@ -215,7 +233,8 @@ function launch() {
       loading = false;
       if (!disposed && !lost) {
         filePicker.disabled = false;
-        unload.disabled = measure.disabled = !character;
+        unload.disabled = !character;
+        measure.disabled = !character && !demo;
       }
     }
   });
@@ -226,7 +245,7 @@ function launch() {
     update();
   });
   measure.addEventListener('click', () => {
-    if (!character || loading || measuring || lost) return;
+    if ((!character && !demo) || loading || measuring || lost) return;
     measure.disabled = true;
     metrics.value = '量測中…';
     frames.length = 0;
@@ -237,8 +256,13 @@ function launch() {
   });
   for (const control of [mode, view, width, cut]) control.addEventListener('input', update);
   quality.addEventListener('input', resize);
+  forestStyle?.addEventListener('input', () => {
+    renderer.shadowMap.needsUpdate = true;
+    update();
+  });
   angle.addEventListener('input', () => {
-    if (character) character.actor.rotation.y = T.MathUtils.degToRad(Number(angle.value));
+    const actor = character?.actor ?? demo;
+    if (actor) actor.rotation.y = T.MathUtils.degToRad(Number(angle.value));
     renderer.shadowMap.needsUpdate = true;
     update();
   });
@@ -263,6 +287,8 @@ function launch() {
     disposed = true;
     observer.disconnect();
     removeCharacter();
+    demoVariant?.dispose();
+    art?.dispose();
     disposeTree(scene);
     sun.shadow.dispose();
     renderer.dispose();
@@ -272,12 +298,15 @@ function launch() {
     integrationProbe: snapshot,
     integrationFrame: () => { render(); return canvas.toDataURL('image/png'); },
   });
+  measure.disabled = !demo;
   document.body.dataset.ready = 'true';
 }
 
-try {
-  launch();
-} catch (error) {
-  filePicker.disabled = true;
-  status.value = error instanceof Error ? error.message : '渲染器啟動失敗。';
+export function start(createArt?: ArtFactory) {
+  try {
+    launch(createArt);
+  } catch (error) {
+    filePicker.disabled = true;
+    status.value = error instanceof Error ? error.message : '渲染器啟動失敗。';
+  }
 }
