@@ -31,6 +31,11 @@ jobs:
       - run: npm run build
       - run: node --test tests/*.test.mjs tests/forest-v3/*.test.mjs src/forest-v3/world/*.test.mjs src/forest-v3/domain/*.test.mjs
 
+      - name: Install Chromium for the standalone lab regression
+        run: npx playwright install --with-deps chromium
+      - name: Verify the standalone lab in Chromium
+        run: node --test tests/forest-v3/gameplay-learning-9b1.browser.mjs
+
   python:
     name: Python regression tests
     runs-on: ubuntu-latest
