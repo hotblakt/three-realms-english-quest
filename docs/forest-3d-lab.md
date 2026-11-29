@@ -45,9 +45,17 @@ Three.js 已在同一個 Vite 靜態子路徑中實際運行，可分開出包�
 
 | 內容 | 來源與授權 |
 |---|---|
-| Three.js 0.187.0 | npm 套件，MIT，見套件 `LICENSE`。 |
+| Three.js 0.187.0 | npm 執行期套件，MIT。發布檔附原始完整通知。 |
 | Three.js 型別 0.187.0 | npm 開發套件，MIT，不進執行包。 |
 | 地形、角色、風靈、UI、陰影和動作 | 本分支原創程序幾何、CSS 和畫布。無外部模型、圖像、音訊或 AI 生成件。 |
+
+### PR #48 發布授權檢查
+
+正式建置由 Vite 讀取已安裝的 `three@0.187.0` 套件原始 LICENSE，以原始位元組輸出至 `dist/licenses/three-LICENSE.txt`。原檔為 1,081 位元組，包含「Copyright © 2010-2026 three.js authors」及完整 MIT 條款。SHA-256 為 `8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc`。GitHub Pages 上傳整個 `dist`，因此同時包含通知及索引 `dist/licenses/third-party.json`。待正常發布後，兩個檔案可從專案子路徑下的 `/licenses/` 存取。
+
+增列新的發布依賴時，先審查套件授權、刊登路徑與原始通知，再更新 `licenses/third-party.json` 和驗證測試。建置會檢核版本並要求存在套件 LICENSE。既有 PR Quality 的 Node 工作先建置再執行 `tests/*.test.mjs`。新增的測試因此會讀取真正的 dist、比對通知和索引的完整位元組，並核對已審閱版本的 SHA-256。刪除或截短通知均會讓測試失敗。
+
+使用僅供本機稽核的 source map 核對執行包，第三方來源只有 Three.js 與既有 Phaser。新增的型別套件 `@types/three` 及其六項直接依賴僅用於開發，未進入網站輸出。Phaser 屬既有發布範圍。最後一次正式建置已關閉稽核用 source map。
 
 ## 取證與判斷
 

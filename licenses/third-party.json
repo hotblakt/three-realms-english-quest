@@ -1,0 +1,10 @@
+{
+  "packages": [
+    {
+      "name": "three",
+      "version": "0.187.0",
+      "spdx": "MIT",
+      "notice": "licenses/three-LICENSE.txt"
+    }
+  ]
+}

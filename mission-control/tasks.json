@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repository": "hotblakt/three-realms-english-quest",
-  "updatedAt": "2026-11-29T01:50:40Z",
+  "updatedAt": "2026-11-29T02:31:50.991Z",
   "stable": {
     "label": "霧竹林 2.0",
     "commit": "62e590f665781822ac48bf691e6507f920bf6b68",
@@ -1158,18 +1158,24 @@
       "status": "awaiting_review",
       "sourceBranch": "feat/technology-renaissance-3d-poc",
       "sourceCommit": null,
-      "pr": null,
+      "pr": 48,
       "deployment": null,
       "acceptance": [
         "三種相機下能操作移動、揮劍與閃避",
         "以原始畫面和實測成本比較構圖",
-        "既有 Phaser 森林可獨立遊玩"
+        "既有 Phaser 森林可獨立遊玩",
+        "正式建置包含完整 Three.js MIT 通知且通過發布檢查"
       ],
       "evidence": [
         {
           "kind": "repository",
           "ref": "docs/forest-3d-lab.md",
           "label": "已交付獨立 WebGL2 試驗場與量測說明"
+        },
+        {
+          "kind": "repository",
+          "ref": "docs/forest-3d-lab.md",
+          "label": "PR #48 已補上正式建置授權通知和完整位元組驗證，等待發布審查"
         }
       ],
       "limitations": [
@@ -1179,8 +1185,8 @@
       "blockers": [],
       "nextAction": {
         "role": "Producer",
-        "label": "在 iPhone Safari 對照正交和低角度的作戰可讀性",
-        "prompt": "請在可提供分支建置的測試環境，以同一台 iPhone、同一個練習點和低畫質試玩正交及低角度。請回報哪個角度較能兼顧角色、風靈預警與退路。"
+        "label": "審查 PR #48 的授權修正與品質閘門",
+        "prompt": "請確認 PR #48 最新提交的品質閘門及正式建置的 Three.js 完整授權通知。通過後再安排 iPhone Safari 比較。"
       },
       "writeScopes": [
         "forest-3d-lab",
@@ -1193,7 +1199,9 @@
         "package.json",
         "package-lock.json",
         "tsconfig.json",
-        "vite.config.ts"
+        "vite.config.ts",
+        "licenses/third-party.json",
+        "tests/production-licenses.test.mjs"
       ],
       "history": [
         {
