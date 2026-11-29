@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src blob:; base-uri 'none'; form-action 'none'">
+  <title>Three Realms · 角色渲染整合</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas id="world" aria-label="Cinematic C 霧竹林角色渲染"></canvas>
+  <aside aria-label="角色渲染設定">
+    <h1>角色渲染整合</h1>
+    <div class="file">
+      <label for="model">載入本機 GLB</label>
+      <input type="file" id="model" accept=".glb,model/gltf-binary">
+      <button id="unload" type="button" disabled>卸載</button>
+    </div>
+    <div class="settings">
+      <label>材質<select id="mode"><option value="A">A · 原始</option><option value="C" selected>C · 漫畫</option></select></label>
+      <label>畫質<select id="quality"><option value="high" selected>High</option><option value="low">Low</option></select></label>
+      <label>鏡頭<select id="view"><option value="scene">Cinematic C</option><option value="close">角色特寫</option></select></label>
+      <label>角度<select id="angle"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+      <label>輪廓<input id="width" type="range" min="0" max="4" step=".1" value="1.8"></label>
+      <label>陰影分界<input id="cut" type="range" min="-.30" max=".55" step=".01" value=".22"></label>
+    </div>
+    <button id="measure" type="button" disabled>量測 5 秒</button>
+    <output id="status" aria-live="polite">選擇 GLB 後即可比較材質。模型留在此瀏覽器。</output>
+    <output id="metrics" aria-live="polite"></output>
+  </aside>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
