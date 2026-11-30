@@ -1,0 +1,498 @@
+{
+  "browser": "149.0.7827.0",
+  "renderer": "Chromium WebGL2 / ANGLE SwiftShader",
+  "results": [
+    {
+      "profile": "iphone",
+      "viewport": {
+        "width": 852,
+        "height": 393
+      },
+      "deviceScaleFactor": 3,
+      "stats": [
+        {
+          "visual": "baseline",
+          "mode": "fight",
+          "quality": "high",
+          "calls": 184,
+          "triangles": 72834,
+          "frameCount": 36,
+          "samples": 36,
+          "fps": 15.615511407999243,
+          "p50": 16.700000000186265,
+          "p95": 336.3000000002794,
+          "size": [
+            624,
+            328
+          ],
+          "viewport": [
+            624.4375,
+            328.9375
+          ],
+          "pixelRatio": 1,
+          "antialiasRequested": false,
+          "antialiasActual": false,
+          "samplesActual": 0,
+          "enemyOutline": false,
+          "camera": {
+            "fov": 32,
+            "position": [
+              3.855740605878801,
+              7.067055130385631,
+              12.290904601398479
+            ],
+            "target": [
+              -1.9,
+              0.7,
+              1.5000000000000002
+            ],
+            "aspect": 1.8983469504085122
+          },
+          "key": {
+            "position": [
+              -8,
+              10,
+              -4.8
+            ],
+            "intensity": 2.52,
+            "color": 16766864
+          },
+          "staticShadow": true
+        },
+        {
+          "visual": "resolution",
+          "mode": "fight",
+          "quality": "high",
+          "calls": 184,
+          "triangles": 72834,
+          "frameCount": 36,
+          "samples": 36,
+          "fps": 14.391952020428569,
+          "p50": 16.699999999720603,
+          "p95": 204.10000000009313,
+          "size": [
+            874,
+            460
+          ],
+          "viewport": [
+            624.4375,
+            328.9375
+          ],
+          "pixelRatio": 1.4,
+          "antialiasRequested": false,
+          "antialiasActual": false,
+          "samplesActual": 0,
+          "enemyOutline": false,
+          "camera": {
+            "fov": 32,
+            "position": [
+              3.855740605878801,
+              7.067055130385631,
+              12.290904601398479
+            ],
+            "target": [
+              -1.9,
+              0.7,
+              1.5000000000000002
+            ],
+            "aspect": 1.8983469504085122
+          },
+          "key": {
+            "position": [
+              -8,
+              10,
+              -4.8
+            ],
+            "intensity": 2.52,
+            "color": 16766864
+          },
+          "staticShadow": true
+        },
+        {
+          "visual": "msaa",
+          "mode": "fight",
+          "quality": "high",
+          "calls": 184,
+          "triangles": 72834,
+          "frameCount": 36,
+          "samples": 36,
+          "fps": 14.888953223870809,
+          "p50": 16.700000000186265,
+          "p95": 211,
+          "size": [
+            624,
+            328
+          ],
+          "viewport": [
+            624.4375,
+            328.9375
+          ],
+          "pixelRatio": 1,
+          "antialiasRequested": true,
+          "antialiasActual": true,
+          "samplesActual": 4,
+          "enemyOutline": false,
+          "camera": {
+            "fov": 32,
+            "position": [
+              3.855740605878801,
+              7.067055130385631,
+              12.290904601398479
+            ],
+            "target": [
+              -1.9,
+              0.7,
+              1.5000000000000002
+            ],
+            "aspect": 1.8983469504085122
+          },
+          "key": {
+            "position": [
+              -8,
+              10,
+              -4.8
+            ],
+            "intensity": 2.52,
+            "color": 16766864
+          },
+          "staticShadow": true
+        },
+        {
+          "visual": "outline",
+          "mode": "fight",
+          "quality": "high",
+          "calls": 192,
+          "triangles": 73106,
+          "frameCount": 37,
+          "samples": 37,
+          "fps": 18.893629885021905,
+          "p50": 16.800000000279397,
+          "p95": 188.8000000002794,
+          "size": [
+            624,
+            328
+          ],
+          "viewport": [
+            624.4375,
+            328.9375
+          ],
+          "pixelRatio": 1,
+          "antialiasRequested": false,
+          "antialiasActual": false,
+          "samplesActual": 0,
+          "enemyOutline": true,
+          "camera": {
+            "fov": 32,
+            "position": [
+              3.855740605878801,
+              7.067055130385631,
+              12.290904601398479
+            ],
+            "target": [
+              -1.9,
+              0.7,
+              1.5000000000000002
+            ],
+            "aspect": 1.8983469504085122
+          },
+          "key": {
+            "position": [
+              -8,
+              10,
+              -4.8
+            ],
+            "intensity": 2.52,
+            "color": 16766864
+          },
+          "staticShadow": true
+        },
+        {
+          "visual": "balanced",
+          "mode": "fight",
+          "quality": "high",
+          "calls": 192,
+          "triangles": 73106,
+          "frameCount": 36,
+          "samples": 36,
+          "fps": 13.386721562142089,
+          "p50": 16.699999999720603,
+          "p95": 200.79999999981374,
+          "size": [
+            749,
+            394
+          ],
+          "viewport": [
+            624.4375,
+            328.9375
+          ],
+          "pixelRatio": 1.2,
+          "antialiasRequested": true,
+          "antialiasActual": true,
+          "samplesActual": 4,
+          "enemyOutline": true,
+          "camera": {
+            "fov": 32,
+            "position": [
+              3.855740605878801,
+              7.067055130385631,
+              12.290904601398479
+            ],
+            "target": [
+              -1.9,
+              0.7,
+              1.5000000000000002
+            ],
+            "aspect": 1.8983469504085122
+          },
+          "key": {
+            "position": [
+              -8,
+              10,
+              -4.8
+            ],
+            "intensity": 2.52,
+            "color": 16766864
+          },
+          "staticShadow": true
+        },
+        {
+          "visual": "recovery",
+          "mode": "fight",
+          "quality": "high",
+          "calls": 192,
+          "triangles": 73106,
+          "frameCount": 36,
+          "samples": 36,
+          "fps": 6.90758003294965,
+          "p50": 16.600000000093132,
+          "p95": 362.59999999962747,
+          "size": [
+            874,
+            460
+          ],
+          "viewport": [
+            624.4375,
+            328.9375
+          ],
+          "pixelRatio": 1.4,
+          "antialiasRequested": true,
+          "antialiasActual": true,
+          "samplesActual": 4,
+          "enemyOutline": true,
+          "camera": {
+            "fov": 32,
+            "position": [
+              3.855740605878801,
+              7.067055130385631,
+              12.290904601398479
+            ],
+            "target": [
+              -1.9,
+              0.7,
+              1.5000000000000002
+            ],
+            "aspect": 1.8983469504085122
+          },
+          "key": {
+            "position": [
+              -8,
+              10,
+              -4.8
+            ],
+            "intensity": 2.52,
+            "color": 16766864
+          },
+          "staticShadow": true
+        }
+      ],
+      "touches": [
+        {
+          "visual": "baseline",
+          "inputToAction": [
+            {
+              "action": "dodge",
+              "ms": 19.600000000093132
+            },
+            {
+              "action": "sword",
+              "ms": 181.5
+            }
+          ]
+        },
+        {
+          "visual": "recovery",
+          "inputToAction": [
+            {
+              "action": "dodge",
+              "ms": 13.299999999813735
+            },
+            {
+              "action": "sword",
+              "ms": 178.5
+            }
+          ]
+        }
+      ],
+      "offOrigin": []
+    },
+    {
+      "profile": "ipad",
+      "viewport": {
+        "width": 1194,
+        "height": 834
+      },
+      "deviceScaleFactor": 2,
+      "stats": [
+        {
+          "visual": "baseline",
+          "mode": "fight",
+          "quality": "high",
+          "calls": 184,
+          "triangles": 72834,
+          "frameCount": 36,
+          "samples": 36,
+          "fps": 13.664832036439552,
+          "p50": 16.600000000093132,
+          "p95": 282.79999999981374,
+          "size": [
+            954,
+            502
+          ],
+          "viewport": [
+            954,
+            502.546875
+          ],
+          "pixelRatio": 1,
+          "antialiasRequested": false,
+          "antialiasActual": false,
+          "samplesActual": 0,
+          "enemyOutline": false,
+          "camera": {
+            "fov": 32,
+            "position": [
+              3.855740605878801,
+              7.067055130385631,
+              12.290904601398479
+            ],
+            "target": [
+              -1.9,
+              0.7,
+              1.5000000000000002
+            ],
+            "aspect": 1.898330379628766
+          },
+          "key": {
+            "position": [
+              -8,
+              10,
+              -4.8
+            ],
+            "intensity": 2.52,
+            "color": 16766864
+          },
+          "staticShadow": true
+        },
+        {
+          "visual": "balanced",
+          "mode": "fight",
+          "quality": "high",
+          "calls": 192,
+          "triangles": 73106,
+          "frameCount": 36,
+          "samples": 36,
+          "fps": 9.470693465221045,
+          "p50": 16.699999999720603,
+          "p95": 193.89999999990687,
+          "size": [
+            1144,
+            603
+          ],
+          "viewport": [
+            954,
+            502.546875
+          ],
+          "pixelRatio": 1.2,
+          "antialiasRequested": true,
+          "antialiasActual": true,
+          "samplesActual": 4,
+          "enemyOutline": true,
+          "camera": {
+            "fov": 32,
+            "position": [
+              3.855740605878801,
+              7.067055130385631,
+              12.290904601398479
+            ],
+            "target": [
+              -1.9,
+              0.7,
+              1.5000000000000002
+            ],
+            "aspect": 1.898330379628766
+          },
+          "key": {
+            "position": [
+              -8,
+              10,
+              -4.8
+            ],
+            "intensity": 2.52,
+            "color": 16766864
+          },
+          "staticShadow": true
+        },
+        {
+          "visual": "recovery",
+          "mode": "fight",
+          "quality": "high",
+          "calls": 192,
+          "triangles": 73106,
+          "frameCount": 37,
+          "samples": 36,
+          "fps": 8.627920910724985,
+          "p50": 16.700000000186265,
+          "p95": 238.8000000002794,
+          "size": [
+            1335,
+            703
+          ],
+          "viewport": [
+            954,
+            502.546875
+          ],
+          "pixelRatio": 1.4,
+          "antialiasRequested": true,
+          "antialiasActual": true,
+          "samplesActual": 4,
+          "enemyOutline": true,
+          "camera": {
+            "fov": 32,
+            "position": [
+              3.855740605878801,
+              7.067055130385631,
+              12.290904601398479
+            ],
+            "target": [
+              -1.9,
+              0.7,
+              1.5000000000000002
+            ],
+            "aspect": 1.898330379628766
+          },
+          "key": {
+            "position": [
+              -8,
+              10,
+              -4.8
+            ],
+            "intensity": 2.52,
+            "color": 16766864
+          },
+          "staticShadow": true
+        }
+      ],
+      "touches": [],
+      "offOrigin": []
+    }
+  ]
+}
