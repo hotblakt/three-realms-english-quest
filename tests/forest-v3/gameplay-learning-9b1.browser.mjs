@@ -9,21 +9,36 @@ import {test} from 'node:test';
 import {chromium} from 'playwright';
 
 const lab = fileURLToPath(new URL('../../labs/forest-9b1/',import.meta.url));
+const integrated = fileURLToPath(new URL('../../dist/first-playable-lab/',import.meta.url));
 
-test('standalone production HTML renders, runs combat and accepts multi-touch', {timeout: 90000}, async t => {
+test('isolated 9B-1 builds render and respond to gameplay input', {timeout: 90000}, async t => {
   const folder = mkdtempSync(join(tmpdir(),'forest-9b1-browser-'));
   t.after(()=>rmSync(folder,{recursive:true,force:true}));
   const built=join(folder,'index.html');
   execFileSync(process.execPath,[join(lab,'build.cjs'),built]);
   const html=readFileSync(built);
+  const integratedHtml=readFileSync(join(integrated,'index.html'));
   const server=createServer((req,res)=>{
-    if(req.url!=='/') { res.writeHead(404).end();return; }
-    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(html);
+    const pathname=new URL(req.url,'http://localhost').pathname;
+    if(pathname==='/'){
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(html);
+      return;
+    }
+    const asset=/^\/integrated\/(assets\/[a-zA-Z0-9_.-]+\.(js|css))$/.exec(pathname);
+    if(pathname==='/integrated/'){
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(integratedHtml);
+    }else if(asset){
+      const type=asset[2]==='js'?'text/javascript':'text/css';
+      res.writeHead(200,{'Content-Type':type}).end(readFileSync(join(integrated,asset[1])));
+    }else res.writeHead(404).end();
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   t.after(()=>{server.close();server.closeAllConnections();});
 
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN || undefined});
+  const browser=await chromium.launch({
+    executablePath:process.env.CHROMIUM_BIN || undefined,
+    args:['--use-angle=swiftshader','--enable-unsafe-swiftshader'],
+  });
   t.after(()=>browser.close());
   const origin='http://127.0.0.1:'+server.address().port;
 
@@ -147,4 +162,38 @@ test('standalone production HTML renders, runs combat and accepts multi-touch', 
       assert.deepEqual(errors,[]);
     } finally { await page.close(); }
   });
+
+  for(const renderer of ['canvas','webgl']){
+    for(const feel of ['before','after']){
+      await t.test(`Vite ${renderer} ${feel}`,async()=>{
+        const page=await browser.newPage({viewport:{width:852,height:393},isMobile:true,hasTouch:true,deviceScaleFactor:3});
+        try {
+          const errors=[];
+          page.on('pageerror',error=>errors.push(error.message));
+          await page.goto(`${origin}/integrated/?measure=1&renderer=${renderer}&feel=${feel}`);
+          await page.waitForFunction(()=>document.body.dataset.ready==='true');
+          assert.equal(await page.locator('#performance').evaluate(node=>node.previousElementSibling.textContent),
+            feel==='after'?'After':'Before');
+          if(renderer==='canvas'){
+            await page.waitForFunction(()=>{
+              const canvas=document.querySelector('#arena canvas');
+              const ctx=canvas.getContext('2d');
+              return ctx?.getImageData(40,60,1,1).data[3]===255 &&
+                String(ctx.getImageData(40,60,1,1).data)!==String(ctx.getImageData(450,250,1,1).data);
+            });
+            assert.equal(await page.evaluate(()=>window.playableProbe().render),null);
+          }else{
+            await page.waitForFunction(()=>window.playableProbe()?.render?.frameCount>=2);
+            assert.equal(await page.locator('#arena canvas').evaluate(canvas=>!!canvas.getContext('webgl2')),true);
+          }
+          await page.locator('#start').tap();
+          await page.waitForFunction(()=>document.querySelector('#clock').textContent!=='3:00');
+          await page.locator('#sword').tap();
+          await page.waitForFunction(()=>window.playableProbe().gameplay.inputToAction.some(event=>event.action==='sword'));
+          assert.deepEqual(errors,[]);
+        }finally{await page.close();}
+      });
+    }
+  }
+
 });

@@ -33,7 +33,8 @@ jobs:
 
       - name: Install Chromium for the standalone lab regression
         run: npx playwright install --with-deps chromium
-      - name: Verify the standalone lab in Chromium
+      - run: npm run build:first-playable
+      - name: Verify standalone and integrated labs in Chromium
         run: node --test tests/forest-v3/gameplay-learning-9b1.browser.mjs
 
   python:
