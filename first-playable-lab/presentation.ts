@@ -6,6 +6,7 @@ import { playerStart } from '../forest-3d-lab/rules';
 import { makeMangaVariant } from '../character-integration-lab/manga';
 import { combatV2Enemies, swordStages } from '../src/forest-v3/domain/combatV2';
 import type { AttackWindow, Point } from '../src/forest-v3/domain/contracts';
+import type { VisualProfile } from './visual-profile';
 import type { Frame } from '../labs/forest-9b1/game.js';
 
 const angle = .49;
@@ -74,9 +75,11 @@ function markers(scene:T.Scene) {
   };
 }
 
-export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectElement, readout:HTMLOutputElement, after = false) {
-  const context=canvas.getContext('webgl2',{alpha:false,antialias:!after,powerPreference:'high-performance'});
+export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectElement, readout:HTMLOutputElement, after: boolean, visual: VisualProfile) {
+  const context=canvas.getContext('webgl2',{alpha:false,antialias:visual.antialias,powerPreference:'high-performance'});
   if(!context) return null;
+  const contextAntialias = context.getContextAttributes()?.antialias ?? false;
+  const contextSamples: number = context.getParameter(context.SAMPLES);
   const renderer=new T.WebGLRenderer({canvas,context});
   renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -156,12 +159,12 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     const bounds=canvas.getBoundingClientRect();
     viewport.set(Math.max(1,bounds.width),Math.max(1,bounds.height));
     const high=quality.value==='high';
-    renderer.setPixelRatio(Math.min(devicePixelRatio||1,high?(after?1:1.4):.85));
+    renderer.setPixelRatio(Math.min(devicePixelRatio||1,high?visual.highDpr:.85));
     renderer.setSize(viewport.x,viewport.y,false);
     renderer.shadowMap.enabled=high;
     renderer.shadowMap.needsUpdate=true;
     environment?.set(true,high);
-    for(const [index,paint] of painters.entries()) paint.setMode(true,high,after && index>0 ? 0 : 1.8,.22,viewport);
+    for(const [index,paint] of painters.entries()) paint.setMode(true,high,!visual.enemyOutline && index>0 ? 0 : 1.8,.22,viewport);
     camera.aspect=viewport.x/viewport.y;
     camera.updateProjectionMatrix();
     dirty=true;
@@ -293,6 +296,15 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
       fps:sorted.length?1000*sorted.length/sorted.reduce((a,b)=>a+b,0):null,
       p50:sorted[Math.ceil(sorted.length*.5)-1]??null,p95:sorted[Math.ceil(sorted.length*.95)-1]??null,
       size:[canvas.width,canvas.height],
+      viewport: viewport.toArray(),
+      pixelRatio: renderer.getPixelRatio(),
+      antialiasRequested: visual.antialias,
+      antialiasActual: contextAntialias,
+      samplesActual: contextSamples,
+      enemyOutline: visual.enemyOutline,
+      camera: { fov: camera.fov, position: camera.position.toArray(), target: center.toArray(), aspect: camera.aspect },
+      key: { position: key.position.toArray(), intensity: key.intensity, color: key.color.getHex() },
+      staticShadow: renderer.shadowMap.enabled,
     };
   }
   let lastTime=0, lastClock=-1;

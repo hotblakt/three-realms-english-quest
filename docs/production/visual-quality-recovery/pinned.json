@@ -1,0 +1,32 @@
+[
+  {
+    "id": "pr53",
+    "sha256": "2bdfd76e666c0af16e2009fa54480af285b8cbf1869cba810897181ab3ccf7a5",
+    "size": [
+      874,
+      460
+    ],
+    "antialias": true,
+    "samples": 4
+  },
+  {
+    "id": "pr55",
+    "sha256": "3244c44d50abc0ca7c66d93a5144eb8d442b893d861dc6aa81bc122265ffb0a4",
+    "size": [
+      624,
+      328
+    ],
+    "antialias": false,
+    "samples": 0
+  },
+  {
+    "id": "lab-baseline",
+    "sha256": "3244c44d50abc0ca7c66d93a5144eb8d442b893d861dc6aa81bc122265ffb0a4",
+    "size": [
+      624,
+      328
+    ],
+    "antialias": false,
+    "samples": 0
+  }
+]
