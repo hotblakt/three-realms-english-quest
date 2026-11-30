@@ -21,6 +21,7 @@ export type Frame = {
 
 export function configureAdventure(persistent?: boolean): void;
 export function configureCombatFeel(enabled: boolean, measure?: boolean): void;
+export function configureShowcaseAudio(enabled: boolean): void;
 export function setPresenter(presenter?: (frame: Frame) => void): void;
 export function observeRun(): {
   mode: string;
@@ -28,6 +29,7 @@ export function observeRun(): {
   elapsed: number;
   adventure?: AdventureView;
   simulationMs?: number;
+  showcaseAudio?: { release: number; contact: number };
   inputToAction: { action: string; ms: number }[];
   action?: 'sword' | 'windBlade' | 'dodge' | 'ultimate';
   player?: Encounter['playerPosition'];

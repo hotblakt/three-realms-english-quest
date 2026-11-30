@@ -5,6 +5,7 @@ import { ForestAudio, soundsForEvent } from '../../forest-v3-preview/audio.ts';
 import { geometry, width, height } from './geometry.js';
 import { CREEK_FIND, openAdventure } from './adventure.js';
 import { prompts, matches, localRecognizer } from './speech.js';
+import { showcaseSounds } from './showcase-audio.ts';
 
 const $ = id => document.getElementById(id);
 const audio = new ForestAudio('three-realms:9b1-audio:v1');
@@ -17,7 +18,8 @@ let mode = 'start', battle, progress, facing = 'east', effects = [], warnings = 
 let promptIndex = 0, speechOpened = false, speaking, speechTimer, speechGeneration = 0;
 let previousFrame = performance.now();
 let presenter, canvasPresenter, after = false;
-let measured = false;
+let measured = false, showcaseAudio = false;
+let showcaseReleaseCues = 0, showcaseContactCues = 0;
 let adventure, expedition, status, rewardAt, saveEnabled;
 export function configureAdventure(persistent = false) {
   // The integrated lab defaults to session storage in memory. The PR #59
@@ -46,9 +48,10 @@ export function configureCombatFeel(enabled, measure = false) {
   after = enabled;
   measured = measure;
 }
+export function configureShowcaseAudio(enabled) { showcaseAudio = enabled; }
 export function setPresenter(next) { presenter = next; }
 export function observeRun() {
-  return { mode, stage, elapsed, adventure: adventureView(), simulationMs: battle?.now, inputToAction: [...inputToAction], action: effects.find(event => event.type === 'ActionStarted')?.action, player: battle?.playerPosition, enemies: battle?.enemyState, hud: battle?.hud };
+  return { mode, stage, elapsed, showcaseAudio: showcaseAudio ? { release:showcaseReleaseCues, contact:showcaseContactCues } : undefined, adventure: adventureView(), simulationMs: battle?.now, inputToAction: [...inputToAction], action: effects.find(event => event.type === 'ActionStarted')?.action, player: battle?.playerPosition, enemies: battle?.enemyState, hud: battle?.hud };
 }
 const keys = new Set();
 let pointer, stick = { x:0,y:0 }, edges = {}, facingVector = { x:1,y:0 };
@@ -64,6 +67,7 @@ $('start').onclick = start;
 function start() {
   void audio.unlock();
   runs++;
+  showcaseReleaseCues = showcaseContactCues = 0;
   inputToAction.length = 0;
   expedition = rewardAt = undefined;
   if (adventure) $('camp').hidden = true;
@@ -324,7 +328,17 @@ addEventListener('pageshow', () => audio.resume());
 
 function onCombat(event) {
   // The After sword whoosh belongs to the release; contact has its own cue.
-  if (after && event.type === 'HitWindowOpened' && event.sourceId === 'player' && event.shape.kind === 'sector') {
+  if (showcaseAudio) {
+    const last = effects.filter(effect => effect.type === 'ActionStarted').at(-1);
+    const stage = last?.action === 'sword' &&
+      event.type === 'HitWindowOpened' &&
+      last.atMs + swordStages[(last.stage ?? 1) - 1].windup === event.opensAt
+      ? last.stage ?? 1 : 0;
+    const cues = showcaseSounds(event,stage);
+    for (const cue of cues) audio.play(cue);
+    if (stage && event.sourceId === 'player' && cues.length) showcaseReleaseCues++;
+    if (event.type === 'HitResolved' && event.sourceId === 'player' && cues.length) showcaseContactCues++;
+  } else if (after && event.type === 'HitWindowOpened' && event.sourceId === 'player' && event.shape.kind === 'sector') {
     audio.play(effects.findLast(effect => effect.type === 'ActionStarted' && effect.action === 'sword')?.stage === 3 ? 'follow' : 'slash');
   } else if (!(after && event.type === 'ActionStarted' && event.action === 'sword')) {
     for (const cue of soundsForEvent(event)) audio.play(cue);

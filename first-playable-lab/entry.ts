@@ -1,4 +1,4 @@
-import { configureAdventure, configureCombatFeel, observeRun, setPresenter } from '../labs/forest-9b1/game.js';
+import { configureAdventure, configureCombatFeel, configureShowcaseAudio, observeRun, setPresenter } from '../labs/forest-9b1/game.js';
 import { visualProfile } from './visual-profile';
 import { loadOfficialEiku } from './official-eiku';
 import { createPresentation } from './presentation';
@@ -9,6 +9,7 @@ const canvas = document.querySelector<HTMLCanvasElement>('#arena canvas')!;
 const { width, height } = canvas;
 const params = new URLSearchParams(location.search);
 const officialBuild = import.meta.env.MODE === 'playable-three';
+const showcase = officialBuild && params.get('showcase') !== '0';
 const integrated = document.body.dataset.integrated === 'true';
 const after = integrated || params.get('feel') === 'after';
 const id = params.get('visual');
@@ -22,6 +23,7 @@ if (comparison.textContent) display.before(comparison);
 let presentation: ReturnType<typeof createPresentation> = null;
 
 function canvasFallback() {
+  configureShowcaseAudio(false);
   presentation?.dispose();
   presentation = null;
   setPresenter(undefined);
@@ -43,11 +45,12 @@ async function launch() {
       if (request.signal.aborted) { official?.dispose(); return; }
       try {
         presentation = createPresentation(canvas, quality, display, after, visual && {
-          visual: visual.settings, experimentalAnimation: params.get('animation') === 'experimental',
+          visual: visual.settings, experimentalAnimation: params.get('animation') === 'experimental', showcase,
         }, official);
       } catch (error) { official?.dispose(); throw error; }
       if (!presentation) official?.dispose();
       if (presentation) {
+        configureShowcaseAudio(showcase);
         setPresenter(presentation.render);
         canvas.addEventListener('webglcontextlost', event => {
           event.preventDefault();

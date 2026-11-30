@@ -8,9 +8,11 @@ import { combatV2Enemies, swordStages } from '../src/forest-v3/domain/combatV2';
 import type { AttackWindow, Point } from '../src/forest-v3/domain/contracts';
 import { makeAdventureLook } from './adventure-look';
 import { samplePose } from './experimental/pose';
+import { createShowcaseSlash } from './showcase-slash';
+import { showcaseImpact } from './showcase-impact';
 import type { VisualProfile } from './visual-profile';
 import type { OfficialEiku } from './official-eiku';
-import type { Frame } from '../labs/forest-9b1/game.js';
+import type { Effect, Frame } from '../labs/forest-9b1/game.js';
 
 const angle = .49;
 const right = new T.Vector3(Math.cos(angle), 0, -Math.sin(angle));
@@ -79,7 +81,7 @@ function markers(scene:T.Scene) {
 }
 
 export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectElement, readout:HTMLOutputElement, after = false,
-  product?: { visual: VisualProfile; experimentalAnimation: boolean }, official?: OfficialEiku) {
+  product?: { visual: VisualProfile; experimentalAnimation: boolean; showcase?: boolean }, official?: OfficialEiku) {
   const context=canvas.getContext('webgl2',{alpha:false,antialias:product?.visual.antialias ?? !after,powerPreference:'high-performance'});
   if(!context) return null;
   const renderer=new T.WebGLRenderer({canvas,context});
@@ -127,6 +129,8 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
   for(const {root} of [hero,...foes]) root.traverse(object=>{if(object instanceof T.Mesh) object.castShadow=false;});
   const contacts=groundContact(scene);
   const groundMarker=markers(scene);
+  const showcase = product?.showcase && official ? createShowcaseSlash(scene) : undefined;
+  let arcFrames = 0, impactFrames = 0, holdFrames = 0;
   const orb=new T.IcosahedronGeometry(.115,0);
   const glow=new T.MeshBasicMaterial({color:0x83e9ef});
   const bolts=Array.from({length:8},()=>{
@@ -154,6 +158,7 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
   camera.position.copy(center).addScaledVector(forward,Math.cos(elevation)*distance);
   camera.position.y+=Math.sin(elevation)*distance;
   camera.lookAt(center);
+  const cameraRest = camera.position.clone();
   const viewport=new T.Vector2();
   const old=new T.Vector3(), location=new T.Vector3();
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -213,6 +218,26 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     const distanceMoved=old.distanceTo(hero.root.position);
     const stride=after ? Math.min(1,distanceMoved*pixels*1000/(Math.max(1,delta)*123)) : distanceMoved**2>.000007?1:0;
     const strike=attack?.action==='sword' ? swordStages[(attack.stage??1)-1] : undefined;
+    const swordActive = strike && age >= strike.windup && age < strike.windup + strike.active;
+    const strikeContacts = showcase && battle && mode === 'fight'
+      ? effects.filter((effect): effect is Extract<Effect,{ type:'HitResolved' }> =>
+        effect.type === 'HitResolved' && effect.sourceId === 'player')
+      : [];
+    const now = battle?.now ?? 0;
+    const latestContact = strikeContacts.at(-1);
+    const impact = latestContact && showcaseImpact(now-latestContact.atMs,latestContact.hpDelta,latestContact.result,motion.matches);
+    const swordContact = strike && action && strikeContacts.filter(contact => contact.result === 'hit' &&
+      contact.hpDelta < 0 && contact.atMs >= action.atMs + strike.windup &&
+      contact.atMs < action.atMs + strike.windup + strike.active).at(-1);
+    const hold = swordContact && showcaseImpact(now-swordContact.atMs,swordContact.hpDelta,swordContact.result,motion.matches).hold;
+    if(showcase) {
+      if (mode === 'fight' && attack && swordActive) {
+        showcase.draw(hero.root.position,worldDirection(attack.facing),(age-strike.windup)/strike.active,attack.stage??1,motion.matches);
+        arcFrames++;
+      } else showcase.hide();
+      if (impact?.flash) impactFrames++;
+      if (hold) holdFrames++;
+    }
     if (after && action && (dash || (strike && age<strike.windup+strike.active))) {
       hero.root.rotation.y=worldDirection(action.facing);
     }
@@ -227,10 +252,11 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
       else if (strike && action && age < strike.windup+strike.active+strike.recovery) {
         // The first native swing retains its 0–45/45–125/125–235 ms event landmarks.
         // Other combo stages use the same archived swing mapped to their established windows.
-        const clipMs = age < strike.windup ? 45*age/strike.windup :
-          age < strike.windup+strike.active ? 45+80*(age-strike.windup)/strike.active :
-          125+110*(age-strike.windup-strike.active)/strike.recovery;
-        official.animate('Sword Attack',action.atMs,step,clipMs/1000);
+        const poseAge = hold && swordContact ? swordContact.atMs-action.atMs : age;
+        const clipMs = poseAge < strike.windup ? 45*poseAge/strike.windup :
+          poseAge < strike.windup+strike.active ? 45+80*(poseAge-strike.windup)/strike.active :
+          125+110*(poseAge-strike.windup-strike.active)/strike.recovery;
+        official.animate('Sword Attack',action.atMs,hold?0:step,clipMs/1000);
       } else official.animate(stride>.68 && locomotionMs>=160 ? 'Run' : stride>.06 ? 'Walk' : 'Idle',0,step);
       official.style(quality.value==='high',1.35,viewport);
     } else if (traveler && after) {
@@ -287,7 +313,9 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
       const recoil=after && !motion.matches && effects.some(effect=>effect.type==='HitResolved' &&
         effect.targetId===actor.id && effect.hpDelta<0 && effect.until-clock>175);
       const winding=after && actor.phase==='telegraph';
-      foe.body.rotation.x=recoil ? -.26 : winding ? .22 : 0;
+      const targetContact = strikeContacts.filter(contact=>contact.targetId===actor.id).at(-1);
+      const response = targetContact && showcaseImpact(now-targetContact.atMs,targetContact.hpDelta,targetContact.result,motion.matches);
+      foe.body.rotation.x = showcase ? (winding ? .22 : 0) - (response?.recoil ?? 0) : recoil ? -.26 : winding ? .22 : 0;
       foe.body.position.y=.72+(motion.matches?0:Math.sin(clock*.003+index)*.06);
       bar.root.position.copy(foe.root.position);bar.root.position.y+=boss?2.45:1.22;
       bar.root.quaternion.copy(camera.quaternion);
@@ -303,7 +331,7 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
         groundMarker.draw(warning.origin,warning.facing,warning.shape,active?0xff6741:0xf19c4d,active?.76:.57);
       }
     }
-    if(attack && (!after || (strike && age>=strike.windup && age<strike.windup+strike.active))) {
+    if(!showcase && attack && (!after || swordActive)) {
       groundMarker.draw(after?player:attack.origin,attack.facing,
         {kind:'sector',range:after?strike!.range:55,degrees:after?strike!.degrees:105},0xffe4a0,after?.55:.38);
     }
@@ -312,11 +340,12 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     const hitFrames=effects.filter(effect=>effect.type==='HitResolved');
     for(const [i,hit] of hits.entries()) {
       const effect=hitFrames[i];
-      hit.visible=Boolean(effect);
-      if(effect) {
+      const flash = showcase && effect && showcaseImpact(now-effect.atMs,effect.hpDelta,effect.result,motion.matches).flash;
+      hit.visible=Boolean(effect && (!showcase || flash));
+      if(effect && hit.visible) {
         stagePosition(effect.origin,hit.position);
         hit.position.y+=.63;
-        hit.scale.setScalar(after ? .4+(effect.until-clock)/160 : 1.25+(effect.until-clock)/210);
+        hit.scale.setScalar(flash ? motion.matches ? .83 : .6 + 1.4*flash : after ? .4+(effect.until-clock)/160 : 1.25+(effect.until-clock)/210);
         if(after) hit.scale.y*=.43;
       }
     }
@@ -328,7 +357,12 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     const panel=document.getElementById('boss-note')!;
     const text=state.some(foe=>foe.id.startsWith('mosswood')&&foe.phase==='recovery')?'弱點打開！':'';
     if(panel.textContent!==text) panel.textContent=text;
-    renderer.render(scene,camera);
+    const dx = impact?.shakeX ?? 0, dy = impact?.shakeY ?? 0;
+    if (dx || dy) {
+      camera.position.set(cameraRest.x+dx,cameraRest.y+dy,cameraRest.z);
+      try { renderer.render(scene,camera); }
+      finally { camera.position.copy(cameraRest); }
+    } else renderer.render(scene,camera);
     count++;
     if(mode==='fight' && delta>0) {
       frameTimes.push(rafMs||delta);
@@ -349,6 +383,7 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
       size:[canvas.width,canvas.height],
       visual: product?.visual,
       official: official?.probe(),
+      showcase: showcase ? { arcFrames, impactFrames, holdFrames, reducedMotion: motion.matches } : undefined,
       equipped: latest?.adventure?.guardian ?? false,
       camera: { fov:camera.fov, position:camera.position.toArray(), target:center.toArray() },
     };
@@ -367,6 +402,6 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
       if(latest) { dirty=true; draw(latest); }
       return canvas.toDataURL('image/png');
     },
-    dispose() { observer.disconnect();quality.removeEventListener('input',resize);official?.dispose();renderer.dispose(); },
+    dispose() { observer.disconnect();quality.removeEventListener('input',resize);showcase?.dispose();official?.dispose();renderer.dispose(); },
   };
 }
