@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>影空動作檢閱</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#151e23;color:#ecf5f4}body{max-width:960px;margin:auto;padding:20px}h1{font-size:1.5rem}nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}button,select{font:inherit;padding:8px}main{display:grid;grid-template-columns:1fr 1fr;gap:12px}article{background:#21343c;border-radius:8px;overflow:hidden}h2{font-size:1rem;margin:8px 12px}canvas{display:block;width:100%;aspect-ratio:1.35}input{width:min(36vw,320px)}output{font-variant-numeric:tabular-nums}
+</style>
+<h1>影空動作檢閱</h1>
+<nav><label>動作 <select id="motion"><option value="movement">移動起步與收步</option><option value="slash">第一段揮劍</option><option value="dash">單次閃避</option></select></label><button id="play" type="button">播放一次</button><label>時間 <input id="time" type="range" min="0" value="0"></label><output id="readout"></output></nav>
+<main><article><h2>PR #58 姿勢基準</h2><canvas id="baseline"></canvas></article><article><h2>9C-4A 候選</h2><canvas id="candidate"></canvas></article></main>
+<p>雙欄使用相同模型、相機和模擬時間。拖曳時間可比較接地、刀尖與特效。</p>
+<script type="module" src="./main.ts"></script>
+</html>
