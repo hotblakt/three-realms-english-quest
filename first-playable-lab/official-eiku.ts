@@ -107,12 +107,15 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
   const targetOffset = new T.Vector3();
   let historyReady = false;
   let turnFoot: number | undefined;
-  let turnSeconds = 0;
-  let lockYaw = 0;
+  let stepElapsed = 0;
+  let handoffElapsed: number | undefined;
+  let firstSupport: number | undefined;
+  let outgoing: number | undefined;
+  const outgoingAnchor = new T.Vector3();
+  const stepTarget = new T.Vector3();
   let plantIndex: number | undefined;
   let plantStrength = 0;
   const plantAnchor = new T.Vector3();
-  const pivotStart = new T.Vector3();
   const hipPosition = new T.Vector3(), kneePosition = new T.Vector3(), anklePosition = new T.Vector3();
   const ankleTarget = new T.Vector3(), kneeTarget = new T.Vector3();
   const axis = new T.Vector3(), bend = new T.Vector3();
@@ -130,7 +133,7 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
     bone.updateMatrixWorld(true);
   }
 
-  function plantFoot(foot: T.Bone, anchor: T.Vector3, strength: number) {
+  function plantFoot(foot: T.Bone, anchor: T.Vector3, strength: number, reach = .16, vertical = .045) {
     const knee = foot.parent, hip = knee?.parent;
     if (!(knee instanceof T.Bone) || !(hip instanceof T.Bone) || !hip.parent) return;
     hip.getWorldPosition(hipPosition);
@@ -140,8 +143,8 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
     if (thigh < .01 || shin < .01) return;
     // Keep the sampled knee bend plane and both existing limb lengths.
     ankleTarget.copy(anchor);
-    ankleTarget.y = T.MathUtils.clamp(anchor.y, anklePosition.y - .045, anklePosition.y + .045);
-    targetDirection.subVectors(ankleTarget, anklePosition).clampLength(0, .16).multiplyScalar(strength);
+    ankleTarget.y = T.MathUtils.clamp(anchor.y, anklePosition.y - vertical, anklePosition.y + vertical);
+    targetDirection.subVectors(ankleTarget, anklePosition).clampLength(0, reach).multiplyScalar(strength);
     ankleTarget.copy(anklePosition).add(targetDirection);
     axis.subVectors(ankleTarget, hipPosition);
     const length = T.MathUtils.clamp(axis.length(), Math.abs(thigh - shin) + .005, thigh + shin - .005);
@@ -243,30 +246,45 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
       phase = active.time;
       actor.position.set(0, 0, 0);
       root.updateMatrixWorld(true);
-      if (pivot && historyReady && step > 0) {
-        const handoff = turnFoot !== undefined && (Math.abs(root.rotation.y - lockYaw) > 1.05 ||
-          pivotStart.distanceToSquared(root.position) > .21 ** 2 || turnSeconds > .105);
-        if (turnFoot === undefined || handoff) {
-          const low = footHistory[0].y <= footHistory[1].y ? 0 : 1;
-          turnFoot = handoff && Math.abs(footHistory[0].y - footHistory[1].y) < .055 ? 1 - turnFoot! : low;
-          turnAnchor.copy(footHistory[turnFoot]);
-          pivotStart.copy(root.position);
-          lockYaw = root.rotation.y;
-          turnSeconds = 0;
+      if (pivot && historyReady && firstSupport === undefined && step > 0) {
+        firstSupport = footHistory[0].y <= footHistory[1].y ? 0 : 1;
+        turnFoot = firstSupport;
+        turnAnchor.copy(footHistory[turnFoot]);
+        outgoing = handoffElapsed = undefined;
+        stepElapsed = 0;
+      }
+      if (firstSupport !== undefined) {
+        stepElapsed += step;
+        const incoming = 1 - firstSupport;
+        if (handoffElapsed !== undefined) handoffElapsed += step;
+        const contactReady = footHistory[incoming].y - footHistory[firstSupport].y < .065;
+        if (outgoing === undefined && handoffElapsed !== undefined && handoffElapsed >= .05 &&
+          (contactReady || handoffElapsed >= .095)) {
+          outgoing = firstSupport;
+          outgoingAnchor.copy(footHistory[outgoing]);
+          turnFoot = incoming;
+          turnAnchor.copy(footHistory[incoming]);
+        }
+        if (stepElapsed >= (handoffElapsed !== undefined ? .265 : .165) || at !== undefined && next !== 'Sword Attack') {
+          turnFoot = firstSupport = outgoing = handoffElapsed = undefined;
         }
       }
-      if (!pivot) turnFoot = undefined;
       if (turnFoot !== undefined && feet[turnFoot]) {
         feet[turnFoot]!.getWorldPosition(footWorld);
         // Bound the visual displacement around the lower ankle without moving
         // the authoritative root. Steady locomotion uses the in-clip stance map.
         targetOffset.subVectors(turnAnchor, footWorld).setY(0).clampLength(0, .34);
       } else targetOffset.set(0, 0, 0);
-      turnSeconds += step;
       targetOffset.sub(turnOffset).clampLength(0, step * (pivot ? 7 : at !== undefined ? 3.5 : 2.5));
       turnOffset.add(targetOffset);
       actor.position.copy(targetOffset.copy(turnOffset).applyAxisAngle(T.Object3D.DEFAULT_UP, -root.rotation.y));
       root.updateMatrixWorld(true);
+      if (turnFoot !== undefined && feet[turnFoot] && handoffElapsed === undefined && step > 0) {
+        feet[turnFoot]!.getWorldPosition(footWorld);
+        // Only take a recovery step when the support ankle exceeds the
+        // correction reach. A turn that keeps contact needs no extra step.
+        if (Math.hypot(footWorld.x - turnAnchor.x, footWorld.z - turnAnchor.z) > .20) handoffElapsed = 0;
+      }
       let lowest = Infinity;
       for (const i of sole) lowest = Math.min(lowest, mesh.localToWorld(mesh.getVertexPosition(i,sample)).y);
       floorDelta = T.MathUtils.clamp(root.position.y-lowest,-.10,.10);
@@ -275,21 +293,34 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
       root.updateMatrixWorld(true);
       // Blend the constraint out instead of dropping a corrected ankle in a
       // single pose. A new action clears the gait constraint immediately.
-      if (at !== undefined) plantStrength = Math.max(0, plantStrength - step * 18);
-      else if (turnFoot !== undefined && (plantIndex === undefined || plantStrength === 0)) {
+      if (turnFoot !== undefined && turnFoot !== plantIndex) {
         plantIndex = turnFoot;
         plantAnchor.copy(turnAnchor);
-        plantStrength = Math.min(1, step * 25);
-      } else if (turnFoot === plantIndex && turnFoot !== undefined) {
-        plantAnchor.lerp(turnAnchor, Math.min(1, step * 12));
-        plantStrength = Math.min(1, plantStrength + step * 25);
+        plantStrength = Math.min(1, step * 30);
+      } else if (turnFoot !== undefined) {
+        plantStrength = Math.min(1, plantStrength + step * 30);
       } else plantStrength = Math.max(0, plantStrength - step * 12);
       if (plantStrength > 0 && plantIndex !== undefined && feet[plantIndex]) {
         // Restore the clip's unmodified pose before the next mixer update.
         if (!poseOverlay) capturePose(sampledPose);
         poseOverlay = true;
-        plantFoot(feet[plantIndex]!, plantAnchor, plantStrength);
+        plantFoot(feet[plantIndex]!, plantAnchor, plantStrength, .19);
         root.updateMatrixWorld(true);
+        if (firstSupport !== undefined && handoffElapsed !== undefined && outgoing === undefined && feet[1 - firstSupport]) {
+          const arriving = feet[1 - firstSupport]!;
+          arriving.getWorldPosition(stepTarget);
+          stepTarget.y = turnAnchor.y;
+          plantFoot(arriving, stepTarget, T.MathUtils.smoothstep(handoffElapsed, 0, .05), .22, .22);
+          root.updateMatrixWorld(true);
+        } else if (handoffElapsed !== undefined && outgoing !== undefined && feet[outgoing]) {
+          const retiring = feet[outgoing]!;
+          const lift = T.MathUtils.smoothstep(handoffElapsed, .035, .095);
+          retiring.getWorldPosition(stepTarget);
+          stepTarget.lerp(outgoingAnchor, 1 - T.MathUtils.smoothstep(handoffElapsed, .09, .185));
+          stepTarget.y += .14 * lift * (1 - T.MathUtils.smoothstep(handoffElapsed, .125, .19));
+          plantFoot(retiring, stepTarget, 1, .24, .2);
+          root.updateMatrixWorld(true);
+        }
         let correctedLowest = Infinity;
         for (const i of sole) correctedLowest = Math.min(correctedLowest, mesh.localToWorld(mesh.getVertexPosition(i, sample)).y);
         const adjust = T.MathUtils.clamp(root.position.y - correctedLowest, -.035, .035);

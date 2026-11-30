@@ -264,8 +264,16 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
       } else {
         const yawDelta = Math.atan2(Math.sin(targetYaw - locomotionYaw), Math.cos(targetYaw - locomotionYaw));
         const turnStep = Math.min(.033, Math.max(0, step)) * (actionPose ? 34 : 24);
-        locomotionYaw += T.MathUtils.clamp(yawDelta, -turnStep, turnStep);
-        pivot = !actionPose && Math.abs(yawDelta) > .35;
+        if (strike && action && step > 0 && age < strike.windup + strike.active) {
+          // Finish presentation alignment by the authoritative swing window.
+          const remaining = strike.windup - age;
+          const share = remaining <= 0 ? 1 : Math.min(1, step * 1000 / (remaining + step * 1000));
+          locomotionYaw += yawDelta * share;
+          pivot = Math.abs(yawDelta) > .35;
+        } else {
+          locomotionYaw += T.MathUtils.clamp(yawDelta, -turnStep, turnStep);
+          pivot = !actionPose && Math.abs(yawDelta) > .35;
+        }
       }
       hero.root.rotation.y = locomotionYaw;
       if (victory) official.animate('Victory',victoryMotionAt,step,victoryAge/1000);
@@ -276,8 +284,14 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
         const clipMs = age < strike.windup ? 45*age/strike.windup :
           age < strike.windup+strike.active ? 45+80*(age-strike.windup)/strike.active :
           125+110*(age-strike.windup-strike.active)/strike.recovery;
-        official.animate('Sword Attack',action.atMs,step,clipMs/1000);
-      } else official.animate(gaitMotion,0,step,undefined,gaitDistance,pivot);
+        official.animate('Sword Attack',action.atMs,step,clipMs/1000,undefined,pivot);
+      } else {
+        // During refacing, do not drive a forward stride from backward or
+        // sideways authoritative movement.
+        const along = Math.cos(locomotionYaw) * (hero.root.position.x - old.x) -
+          Math.sin(locomotionYaw) * (hero.root.position.z - old.z);
+        official.animate(gaitMotion,0,step,undefined,pivot ? Math.max(0, along) : gaitDistance,pivot);
+      }
       official.style(quality.value==='high',1.35,viewport);
     } else if (traveler && after) {
       if (!dash) gait+=distanceMoved*pixels/123;
