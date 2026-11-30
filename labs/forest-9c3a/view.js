@@ -1,4 +1,5 @@
 import {HEIGHT, RULES, WIDTH} from './run.js';
+import {CREEK_FIND} from './adventure.js';
 
 const root = '../../';
 const textures = root + 'public/forest-preview-textures/';
@@ -92,7 +93,7 @@ export function makeView(canvas) {
     ring(foe.x, foe.y, Math.max(3, rule.radius * (1 - foe.timer / rule.windup)), '#ffce8a', 2.2);
   }
 
-  function hero(p) {
+  function hero(p, wind) {
     const image = heroes[(Math.round(p.angle / (Math.PI / 2)) + 4) % 4];
     ellipse(p.x, p.y, 13, 4, '#071b1bc0');
     if (p.charge) ring(p.x, p.y, 19, '#f8df91', 2);
@@ -100,6 +101,13 @@ export function makeView(canvas) {
     if (p.hurt > 0 && !reduced && Math.floor(p.hurt * 13) % 2) ctx.globalAlpha = .52;
     if (ready(image)) ctx.drawImage(image, p.x - 27, p.y - 46, 54, 54);
     else ellipse(p.x, p.y - 14, 10, 14, '#d7f0e3');
+    if (wind) {
+      const side = Math.cos(p.angle) < 0 ? -1 : 1;
+      line(p.x - side * 3, p.y - 28, side < 0 ? -.35 : Math.PI + .35, 18, 4, '#3eb8a7');
+      const a = side > 0 ? -.82 : -2.32;
+      line(p.x + side * 6, p.y - 13, a, 25, 5, '#1c534f');
+      line(p.x + side * 6, p.y - 13, a, 25, 2.5, '#acfff1');
+    }
     ctx.globalAlpha = 1;
   }
   function enemy(foe) {
@@ -131,7 +139,7 @@ export function makeView(canvas) {
       const radius = e.range * (.6 + progress * .4);
       const spread = e.charged ? Math.PI : 1.36;
       ctx.lineWidth = e.charged ? 5 : 3;
-      ctx.strokeStyle = e.charged ? '#ffde85' : '#fff1bd';
+      ctx.strokeStyle = e.wind ? '#8bffef' : e.charged ? '#ffde85' : '#fff1bd';
       ctx.beginPath();
       ctx.arc(e.x, e.y - 4, radius, e.angle - spread, e.angle + spread);
       ctx.stroke();
@@ -157,6 +165,26 @@ export function makeView(canvas) {
     draw(run) {
       time = run.elapsed;
       ctx.drawImage(backdrop, 0, 0);
+      if (run.adventure?.route === 'creek') {
+        ctx.strokeStyle = '#53b7bb59';
+        ctx.lineWidth = 26;
+        ctx.beginPath();
+        ctx.moveTo(500, 118);
+        ctx.bezierCurveTo(340, 95, 460, 215, 226, 250);
+        ctx.stroke();
+        if (run.adventure.finding) {
+          const {x, y} = CREEK_FIND;
+          ring(x, y, 13, '#95ffee', 1.3);
+          ctx.fillStyle = '#95ffee';
+          ctx.beginPath();
+          ctx.moveTo(x, y - 9);
+          ctx.lineTo(x + 6, y);
+          ctx.lineTo(x, y + 8);
+          ctx.lineTo(x - 6, y);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
       const foes = run.foes.filter(foe => foe.hp > 0);
       for (const foe of foes) if (foe.phase === 'warning') warning(foe);
       for (const bolt of run.bolts) {
@@ -171,7 +199,7 @@ export function makeView(canvas) {
         line(spirit.x - 11, spirit.y, 0, 22, 1, '#ffe394');
       }
       const actors = [...foes, run.player].sort((a, b) => a.y - b.y);
-      for (const actor of actors) actor === run.player ? hero(actor) : enemy(actor);
+      for (const actor of actors) actor === run.player ? hero(actor, run.adventure?.wind) : enemy(actor);
       while (effects.length && time - effects[0].at >= effects[0].life) effects.shift();
       for (const e of effects) if (time - e.at < e.life) effect(e);
     },

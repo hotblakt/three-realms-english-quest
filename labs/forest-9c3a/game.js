@@ -1,5 +1,6 @@
-import {createRun, LIMIT, updateRun} from './run.js';
+import {createRun, distance, LIMIT, updateRun} from './run.js';
 import {makeView} from './view.js';
+import {CREEK_FIND, openAdventure} from './adventure.js';
 
 const prompts = [
   {word: 'the', line: 'Find the light.'},
@@ -26,9 +27,34 @@ const cue = {
   clear: [300, 580, .18, .09], wave: [350, 460, .18, .05], hurt: [110, 51, .20, .10],
   rescued: [392, 784, .30, .10], impact: [90, 48, .15, .07],
 };
-const probe = new URLSearchParams(location.search).has('measure');
+const params = new URLSearchParams(location.search);
+const probe = params.has('measure');
+const adventure = params.get('progression') !== '0' ? openAdventure(() => localStorage) : undefined;
+let newDiscovery = false;
+
+function refreshAdventure(message = '') {
+  if (!adventure) return;
+  const profile = adventure.status();
+  $('identity').hidden = false;
+  $('identity').textContent = profile.guardian ? '影空 Lv.2' : '影空 Lv.1';
+  $('creek').hidden = !profile.guardian;
+  $('progress').hidden = false;
+  const equipment = profile.guardian ? '守衛風刃・青羽披巾' : '竹林見習者・擊破守衛獲得風刃';
+  const xp = profile.xp + (profile.level === 1 ? '/100 XP' : ' XP');
+  $('progress').textContent = [message, equipment + ' · ' + xp, profile.creek ? '圖鑑：溪畔羽晶 ✓' : '',
+    profile.persistent ? '' : '進度暫存於這次遊玩'].filter(Boolean).join('｜');
+}
+
+if (adventure) {
+  const profile = adventure.status();
+  if (profile.guardian) {
+    run.adventure = {wind: true, route: 'grove', finding: false};
+    $('description').textContent = '揮動守衛風刃，或到溪畔找羽晶。';
+  }
+  refreshAdventure();
+}
 const log = [];
-if (probe) window.sliceProbe = () => ({attempts, active, best, run: structuredClone(run), log: [...log]});
+if (probe) window.sliceProbe = () => ({attempts, active, best, run: structuredClone(run), profile: adventure?.status(), log: [...log]});
 
 function sound(type, charged = false) {
   if (muted || audio?.state !== 'running' || !cue[type]) return;
@@ -60,10 +86,14 @@ function notice(text, duration = 1.45) {
   noticeUntil = run.elapsed + duration;
 }
 
-function play() {
+function play(route = 'grove') {
   window.speechSynthesis?.cancel();
   unlock();
-  run = createRun(attempts++ % 2 === 1);
+  const profile = adventure?.status();
+  run = createRun(attempts++ % 2 === 1, profile && {
+    route, wind: profile.guardian, finding: route === 'creek' && !profile.creek,
+  });
+  newDiscovery = false;
   log.length = 0;
   active = true;
   resetInput();
@@ -71,9 +101,10 @@ function play() {
   $('card').hidden = true;
   $('phrase').hidden = true;
   controls.hidden = false;
-  notice('竹芽來了！', .85);
+  $('camp').hidden = true;
+  notice(route === 'creek' ? '找右下方的羽晶' : '竹芽來了！', route === 'creek' ? 2.2 : .85);
   $('clock').textContent = LIMIT;
-  $('goal').textContent = '迎戰竹芽';
+  $('goal').textContent = route === 'creek' ? '溪畔支線' : '迎戰竹芽';
 }
 
 function finish() {
@@ -84,10 +115,13 @@ function finish() {
   const record = run.score > best;
   best = Math.max(best, run.score);
   $('notice').textContent = '';
-  $('heading').textContent = won ? '風靈救回來了！' : run.status === 'timeout' ? '時間到了' : '這次先回營地';
+  $('heading').textContent = won ? '風靈救回來了！' : run.status === 'timeout' ? '時間到了' : run.status === 'camp' ? '帶著羽晶回到營地！' : '這次先回營地';
   $('description').textContent = `得分 ${run.score} · 最高 ${best}` +
     (record ? ' · 新紀錄！' : '') + ` · 閃避反擊機會 ${run.counters}`;
-  $('play').textContent = '再玩一局';
+  $('play').textContent = adventure ? '再玩竹林' : '再玩一局';
+  const unlocked = won && adventure?.award('guardian');
+  if (unlocked) run.adventure.wind = true;
+  refreshAdventure(unlocked ? '升級！已裝備風刃 · 強化斬更遠' : newDiscovery ? '發現溪畔羽晶！' : '');
   $('english').hidden = !won;
   $('card').hidden = false;
   if (won) sound('rescued');
@@ -98,7 +132,13 @@ $('audio').onclick = () => {
   $('audio').setAttribute('aria-pressed', String(!muted));
   unlock();
 };
-$('play').onclick = play;
+$('play').onclick = () => play();
+$('creek').onclick = () => play('creek');
+$('camp').onclick = () => {
+  if (!active || !newDiscovery) return;
+  run.status = 'camp';
+  finish();
+};
 $('english').onclick = () => {
   phrase = prompts[(attempts - 1) % prompts.length];
   $('line').textContent = phrase.line;
@@ -204,6 +244,13 @@ function frame(now) {
     if (run.elapsed > swordUntil) input.sword = false;
     updateRun(run, dt, input, elapsed);
     input.dash = false;
+    if (run.status === 'active' && run.adventure?.finding && distance(run.player, CREEK_FIND) < 17) {
+      run.adventure.finding = false;
+      newDiscovery = adventure.award('creek');
+      notice('羽晶已收入圖鑑 · +25 XP', 2);
+      $('camp').hidden = false;
+      sound('clear', true);
+    }
     if (run.elapsed >= noticeUntil) $('notice').textContent = '';
     for (const event of run.events) {
       sound(event.type, event.charged);
@@ -212,6 +259,7 @@ function frame(now) {
       if (event.type === 'block') notice('等守衛露出核心');
       if (event.type === 'hurt') notice('退一步，留意紅圈');
       if (event.type === 'wave') {
+        if (run.wave === 2 && adventure?.award('sprout')) refreshAdventure();
         $('goal').textContent = run.wave === 2 ? '竹芽 ＋ 風籽' : '擊破守衛，救出風靈';
         notice(run.wave === 2 ? '找風籽，或先清竹芽？' : '等守衛出招，再打核心');
       }

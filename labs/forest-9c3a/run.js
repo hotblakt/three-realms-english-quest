@@ -11,16 +11,16 @@ export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const aim = (from, to) => Math.atan2(to.y - from.y, to.x - from.x);
 const makeEnemy = (kind, x, y, timer) => ({kind, x, y, hp: RULES[kind].hp, phase: 'ready', timer, flash: 0});
 
-export function createRun(mirrored = false) {
+export function createRun(mirrored = false, adventure) {
   return {
-    mirrored, status: 'active', wave: 1, elapsed: 0, hp: 3, score: 0, counters: 0,
+    mirrored, adventure, status: 'active', wave: 1, elapsed: 0, hp: 3, score: 0, counters: 0,
     player: {x: 170, y: 146, angle: 0, dash: 0, dashCooldown: 0, slash: 0, hurt: 0, charge: 0},
     foes: [makeEnemy('sprout', 228, 146, .58)], bolts: [], events: [],
   };
 }
 
 function nextWave(run) {
-  const lane = run.mirrored ? 175 : 91;
+  const lane = run.adventure?.route === 'creek' || run.mirrored ? 175 : 91;
   run.wave++;
   run.bolts = [];
   run.events.push({type: 'wave'});
@@ -49,9 +49,10 @@ function dodgeOrDamage(run, x, y) {
 function slash(run) {
   const p = run.player;
   const charged = p.charge > 0;
-  const range = charged ? 82 : 56;
+  const wind = charged && Boolean(run.adventure?.wind);
+  const range = charged ? (wind ? 106 : 82) : 56;
   p.slash = .28;
-  run.events.push({type: 'slash', charged, x: p.x, y: p.y, angle: p.angle, range});
+  run.events.push({type: 'slash', charged, wind, x: p.x, y: p.y, angle: p.angle, range});
   let landed = false;
   for (const foe of run.foes) {
     const delta = aim(p, foe) - p.angle;

@@ -10,6 +10,7 @@
 <main>
   <header>
     <span id="goal">竹林救援</span>
+    <output id="identity" hidden></output>
     <output id="hearts" aria-label="生命">♥ ♥ ♥</output>
     <output id="clock" aria-label="剩餘秒數">60</output>
     <button id="audio" aria-label="切換音效" aria-pressed="true">♫</button>
@@ -20,8 +21,10 @@
     <section id="card">
       <h1 id="heading">竹林救援</h1>
       <p id="description">救出風靈。紅圈亮起時，閃過去再揮劍。</p>
+      <p id="progress" hidden></p>
       <div id="card-actions">
         <button id="play" class="primary">開始</button>
+        <button id="creek" hidden>探索溪畔</button>
         <button id="english" hidden>跟風靈說英文</button>
       </div>
       <section id="phrase" hidden>
@@ -35,6 +38,7 @@
   <nav id="controls" aria-label="戰鬥操作" hidden>
     <div id="stick" aria-label="移動搖桿"><span></span></div>
     <div class="actions">
+      <button id="camp" type="button" hidden>回營地</button>
       <button id="dash" type="button">閃避</button>
       <button id="sword" type="button">揮劍</button>
     </div>
