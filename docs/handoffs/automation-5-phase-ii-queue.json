@@ -1,0 +1,37 @@
+{
+  "baseline": "4b3f2b41f7fed4f5c73aca7f69661f913cf94444",
+  "phaseI": "eb49dc44c7d65b65c0f4c1172ce0c54ace896cc2",
+  "approved": "Plan A; showcase-only",
+  "release": "producer acceptance required; no merge or public assets",
+  "claims": [
+    {
+      "id": "A",
+      "attempt": 1,
+      "at": "2026-11-30T13:40:16Z",
+      "owner": "showcase-slash"
+    },
+    {
+      "id": "B",
+      "attempt": 1,
+      "at": "2026-11-30T13:40:16Z",
+      "owner": "showcase-impact"
+    },
+    {
+      "id": "C",
+      "attempt": 1,
+      "at": "2026-11-30T13:40:16Z",
+      "owner": "showcase-audio"
+    }
+  ],
+  "depends": {
+    "Integration": [
+      "A",
+      "B",
+      "C"
+    ],
+    "QA": [
+      "Integration"
+    ]
+  },
+  "recovery": "If a worker fails, retain its claim, record the failure, and use a new attempt only after that worker is inactive. Keep PR 66 as rollback."
+}
