@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>竹林救援 · Three Realms</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+  <header>
+    <span id="goal">竹林救援</span>
+    <output id="hearts" aria-label="生命">♥ ♥ ♥</output>
+    <output id="clock" aria-label="剩餘秒數">60</output>
+    <button id="audio" aria-label="切換音效" aria-pressed="true">♫</button>
+  </header>
+  <section id="arena" aria-label="竹林擂台">
+    <canvas width="480" height="250"></canvas>
+    <output id="notice" role="status"></output>
+    <section id="card">
+      <h1 id="heading">竹林救援</h1>
+      <p id="description">救出風靈。紅圈亮起時，閃過去再揮劍。</p>
+      <div id="card-actions">
+        <button id="play" class="primary">開始</button>
+        <button id="english" hidden>跟風靈說英文</button>
+      </div>
+      <section id="phrase" hidden>
+        <strong lang="en" id="line"></strong>
+        <button id="listen">聽一句</button>
+        <button id="close">關閉</button>
+        <small id="speech-status" role="status"></small>
+      </section>
+    </section>
+  </section>
+  <nav id="controls" aria-label="戰鬥操作" hidden>
+    <div id="stick" aria-label="移動搖桿"><span></span></div>
+    <div class="actions">
+      <button id="dash" type="button">閃避</button>
+      <button id="sword" type="button">揮劍</button>
+    </div>
+  </nav>
+</main>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
