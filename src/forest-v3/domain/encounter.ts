@@ -14,6 +14,8 @@ import type { EncounterDefinition, EnemyDefinition } from './tuning.ts';
 export interface EncounterOptions {
   clock: Clock;
   combatV2?: boolean;
+  /** Isolated combat-lab movement and dash cancel tuning. */
+  combatFeel?: boolean;
   world: WorldGeometry;
   storage: RewardStorage;
   slot: string;
@@ -52,6 +54,7 @@ export class Encounter {
   private player: Actor = { id: 'player', radius: 9, halfHeight: 8, position: zero };
   private facing = south;
   private dodgeFacing = south;
+  private runVelocity = zero;
   private health: number = tuning.health;
   private spirit: number = tuning.startingSpirit;
   private evadeUntil = 0;
@@ -154,6 +157,7 @@ export class Encounter {
     this.health = tuning.health;
     this.spirit = tuning.startingSpirit;
     this.facing = south;
+    this.runVelocity = zero;
     this.action = this.counter = this.buffer = undefined;
     return true;
   }
@@ -230,11 +234,13 @@ export class Encounter {
     const now = this.time;
     if (now < this.evadeUntil) return false;
     if (kind === 'dodge') {
-      if (now < this.dodgeReady || (this.action && this.action.kind !== 'windBlade' && this.action.released && now < this.action.window.closesAt)) return false;
+      if (now < this.dodgeReady || (this.action && this.action.kind !== 'windBlade' && this.action.released && now < this.action.window.closesAt &&
+        (!this.options.combatFeel || now < this.action.window.opensAt + 24))) return false;
       this.cancelAction();
       this.dodgeReady = now + tuning.dodgeCooldown;
       this.evadeUntil = now + tuning.dodgeDuration;
       this.dodgeFacing = this.facing;
+      this.runVelocity = zero;
       this.perfectAwarded = false;
       this.comboStage = this.comboUntil = 0;
     } else {
@@ -289,7 +295,16 @@ export class Encounter {
       if (now > this.buffer.until || this.tryAction(this.buffer.kind, directed)) this.buffer = undefined;
     }
     // Integrate the elapsed interval before applying actions that start at its end.
-    const velocity = scale(dodging ? this.dodgeFacing : direction, (dodging ? tuning.dodgeSpeed : tuning.runSpeed) / 1000);
+    let runDirection = direction;
+    if (this.options.combatFeel && !dodging) {
+      // Catch up by a bounded amount per simulation millisecond, including reversals.
+      const gap = sub(direction, this.runVelocity);
+      const length = distance(gap, zero);
+      const increment = directed ? 1 / 48 : 1 / 38;
+      this.runVelocity = length <= increment ? direction : add(this.runVelocity, scale(gap, increment / length));
+      runDirection = this.runVelocity;
+    }
+    const velocity = scale(dodging ? this.dodgeFacing : runDirection, (dodging ? tuning.dodgeSpeed : tuning.runSpeed) / 1000);
     const region = this.entry!.regionId;
     this.player.position = this.options.world.move(this.player, add(this.player.position, velocity), region);
     const contacts: Contact[] = [];

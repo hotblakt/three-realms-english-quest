@@ -1,0 +1,8 @@
+# 9C-6 Official Eiku First Playable 3.0
+
+12/22 Technical Showcase P0. Based on PR #61 gameplay (`c471bc6fd37d7d9d86fa2fdc109719c137e9f8d8`), PR #65 Mode F (`7898e2dd3fe4e1d6e696abe48f1b568e9d9e38b3`) and the verified private 9A-4B six-motion rig. The game still owns hit windows, collisions, Boss, level-up, rewards, creek exploration, replay and optional English. The Boss is still the PR #61 procedural prototype.
+
+- V1.2 uses the original iris atlas and UV mask. Its outline hull shares the SkinnedMesh skeleton, bind matrix and both morph weights. The archived morphs default to 1.
+- Idle, Walk and Run blend over 120 ms. The original binary-input movement uses a short Walk start before Run. Sword uses the combat action clock with first-stage 45/125/235 ms landmarks. Later combo stages remap the same swing to their existing windows. Dash has a 283 ms visual clip and the original 160 ms gameplay displacement. Victory plays on entry. Source clips are root-in-place.
+- The preview sword and the unlockable weapon attach to the right-hand socket. The GLB scarf and outfit remain visible. The probe reports the world-space hilt and tip. Sampled sole vertices provide bounded vertical correction. Horizontal slide, costume collisions, full terrain IK and physical Safari performance remain open.
+- Build with `npm run build:first-playable-3`. Inject only verified `review-models/rig.glb` and `review-models/v12-mask.png` into the separate owner-only deployment archive. The repository and CI carry no private binaries. Use `?measure=1` for the playable probe and `?renderer=canvas` for the explicit gameplay fallback.

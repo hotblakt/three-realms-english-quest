@@ -1,0 +1,35 @@
+{
+  "baseline": "4b3f2b41f7fed4f5c73aca7f69661f913cf94444",
+  "producer": "failed on physical iPhone Balanced/High",
+  "status": "quality_hold",
+  "budget": "no purchases, expanded privileges, public assets or production merge",
+  "claims": [
+    {
+      "id": "rig",
+      "scope": "isolated Blender and GLB diagnostics and corrective candidate"
+    },
+    {
+      "id": "runtime",
+      "scope": "official renderer compatibility and animation integration"
+    },
+    {
+      "id": "play",
+      "scope": "actual browser gameplay and private video"
+    },
+    {
+      "id": "art",
+      "scope": "independent dynamic quality review"
+    }
+  ],
+  "dependencies": {
+    "correctedPlay": [
+      "rig",
+      "runtime"
+    ],
+    "producerPreview": [
+      "correctedPlay",
+      "independentMotionArtPass",
+      "Main AI review"
+    ]
+  }
+}

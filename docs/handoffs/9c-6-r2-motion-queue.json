@@ -1,0 +1,20 @@
+{
+  "baseline": "69ada305945701df3fceb93cd680d4aa69874694",
+  "start": "2026-11-30T14:16:25Z",
+  "deadline": "2026-11-30T16:16:25Z",
+  "maximumIntegratedCycles": 3,
+  "workers": {
+    "contact": "presentation and rig runtime",
+    "rig": "private offline GLB",
+    "retarget": "mature alternatives",
+    "qa": "full route private Chromium recordings",
+    "art": "independent motion review"
+  },
+  "release": "require both full QA and independent animation pass on identical fixed package",
+  "restrictions": [
+    "no public assets",
+    "no PR67 effects",
+    "no purchases",
+    "no production merge"
+  ]
+}

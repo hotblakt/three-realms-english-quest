@@ -24,7 +24,7 @@ export function desktopAndTouch() {
     stick.addEventListener(event,e=>{if(pointer===e.pointerId)resetStick();},listener);
   const keys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyJ'];
   window.addEventListener('keydown',e=>{
-    if(!keys.includes(e.code)||e.target instanceof HTMLSelectElement||e.target instanceof HTMLButtonElement) return;
+    if(!keys.includes(e.code)||e.target instanceof HTMLSelectElement||e.target instanceof HTMLButtonElement||e.target instanceof HTMLInputElement) return;
     e.preventDefault();held.add(e.code);
     if(!e.repeat&&e.code==='Space')pressed.add('dash');
     if(!e.repeat&&e.code==='KeyJ')pressed.add('attack');
