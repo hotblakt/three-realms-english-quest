@@ -1,0 +1,23 @@
+name: Automation 5 isolated pilot
+on:
+  push:
+    branches: [lab/automation-5-dispatch-pilot]
+    paths: [labs/automation-5-pilot/normalize-label.mjs, labs/automation-5-pilot/format-handoff.mjs]
+permissions:
+  contents: read
+concurrency:
+  group: automation-5-pilot
+  cancel-in-progress: false
+jobs:
+  gate:
+    name: Verify synthetic AI handoff
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node labs/automation-5-pilot/verify.mjs

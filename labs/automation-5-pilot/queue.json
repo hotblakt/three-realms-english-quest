@@ -1,0 +1,23 @@
+{
+  "id": "automation-5-pilot-01",
+  "approvedScope": "two synthetic Node functions on the pilot branch only",
+  "incrementalBudgetUsd": 0,
+  "attemptLimit": 1,
+  "tasks": [
+    {
+      "id": "A",
+      "dependsOn": [],
+      "output": "normalize-label.mjs",
+      "contract": "Export normalizeLabel(value). Strings are trimmed and internal whitespace collapsed into one space. Non-strings return an empty string."
+    },
+    {
+      "id": "B",
+      "dependsOn": [
+        "A"
+      ],
+      "output": "format-handoff.mjs",
+      "contract": "Export formatHandoff(value). Use normalizeLabel; return 'Ready: ' plus normalized text or 'Ready: Untitled'."
+    }
+  ],
+  "humanGate": "stop before review, merge, publication, or expanding privileges"
+}
