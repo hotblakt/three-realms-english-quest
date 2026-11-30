@@ -1,0 +1,15 @@
+{
+  "task": "B",
+  "queueCommit": "564574b38728d114a8e8af6c7aa13ec4005c4bc7",
+  "claim": "automation-5-pilot-01/B",
+  "dependencyProof": [
+    {
+      "task": "A",
+      "commit": "ee45660b216d84cd240463abe87c71467d185be9",
+      "run": 46428942646,
+      "result": "success"
+    }
+  ],
+  "claimedAt": "2026-11-30T13:30:05.886Z",
+  "attempt": 1
+}
