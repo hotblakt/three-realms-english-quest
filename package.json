@@ -6,6 +6,11 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
+    "build:character-lab": "tsc --noEmit && vite build --config vite.character-integration.config.ts",
+    "build:eiku-lab": "tsc --noEmit && vite build --config vite.character-integration.config.ts --mode eiku-premium",
+    "build:eiku-convergence": "tsc --noEmit && vite build --config vite.character-integration.config.ts --mode eiku-convergence",
+    "build:eiku-anime-v2": "tsc --noEmit && vite build --config vite.character-integration.config.ts --mode eiku-anime-v2",
+    "build:eiku-v12": "tsc --noEmit && vite build --config vite.character-integration.config.ts --mode eiku-v12",
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
