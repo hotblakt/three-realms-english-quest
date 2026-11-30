@@ -35,7 +35,7 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
 
   // Preview sword. The +Y axis of the exported Blender socket points down the grip.
   const weapon = new T.Group();
-  weapon.scale.setScalar(.62);
+  weapon.scale.setScalar(.48);
   const steel = new T.MeshStandardMaterial({ color: 0xbfd5ec, roughness: .43 });
   const grip = new T.MeshStandardMaterial({ color: 0x242238, roughness: .9 });
   const blade = new T.Mesh(new T.BoxGeometry(.086, .58, .026), steel);
@@ -124,7 +124,7 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
     probe() {
       return { motion: current, clipSeconds: phase, seen: [...seen], bones: mesh.skeleton.bones.length,
         morphs: [bangs.get(), polish.get()], weights: Object.fromEntries([...actions].filter(([,action]) =>
-          action.enabled && action.getEffectiveWeight()>.001).map(([name,action])=>[name,action.getEffectiveWeight()])),
+          action.isScheduled() && action.enabled && action.getEffectiveWeight()>.001).map(([name,action])=>[name,action.getEffectiveWeight()])),
         outline: outline.visible, footCorrection: floorDelta,
         footResidual: residual, hilt: hiltWorld.toArray(), tip: tipWorld.toArray(), socket: socket.name };
     },

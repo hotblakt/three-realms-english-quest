@@ -232,7 +232,7 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
           125+110*(age-strike.windup-strike.active)/strike.recovery;
         official.animate('Sword Attack',action.atMs,step,clipMs/1000);
       } else official.animate(stride>.68 && locomotionMs>=160 ? 'Run' : stride>.06 ? 'Walk' : 'Idle',0,step);
-      official.style(quality.value==='high',1.65,viewport);
+      official.style(quality.value==='high',1.35,viewport);
     } else if (traveler && after) {
       if (!dash) gait+=distanceMoved*pixels/123;
       const contact=effects.filter(effect=>effect.type==='HitResolved' && effect.sourceId==='player' && effect.hpDelta<0).at(-1);

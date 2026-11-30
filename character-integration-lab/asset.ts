@@ -78,7 +78,7 @@ export async function readCharacter(file: File, expectedSha256?: string, fixedBa
     if (!globalThis.crypto?.subtle) throw new Error('SHA-256 驗證需要 HTTPS 或同裝置 localhost。');
     const digest = await crypto.subtle.digest('SHA-256', data);
     const actual = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-    if (actual !== expectedSha256) throw new Error('SHA-256 不符。請從私人封存選擇正式 Eiku V1.0 GLB。');
+    if (actual !== expectedSha256) throw new Error('GLB SHA-256 不符。請核對私人固定封存。');
   }
   inspectEmbeddedGlb(data);
   const manager = new T.LoadingManager();
