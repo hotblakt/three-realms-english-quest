@@ -1,0 +1,179 @@
+{
+  "browser": "149.0.7827.0",
+  "renderer": "Chromium WebGL2 / ANGLE SwiftShader",
+  "profiles": [
+    {
+      "profile": "iphone",
+      "viewport": {
+        "width": 852,
+        "height": 393
+      },
+      "deviceScaleFactor": 3,
+      "samples": [
+        {
+          "build": "baseline",
+          "mode": "fight",
+          "quality": "high",
+          "calls": 178,
+          "triangles": 72718,
+          "frameCount": 38,
+          "samples": 36,
+          "fps": 22.148394241415595,
+          "p50": 16.699999999953434,
+          "p95": 50,
+          "size": [
+            624,
+            328
+          ],
+          "equipped": false,
+          "camera": {
+            "fov": 32,
+            "position": [
+              3.855740605878801,
+              7.067055130385631,
+              12.290904601398479
+            ],
+            "target": [
+              -1.9,
+              0.7,
+              1.5000000000000002
+            ]
+          }
+        },
+        {
+          "build": "integrated",
+          "mode": "fight",
+          "quality": "high",
+          "calls": 182,
+          "triangles": 72806,
+          "frameCount": 39,
+          "samples": 37,
+          "fps": 21.79932834502095,
+          "p50": 16.699999999953434,
+          "p95": 50,
+          "size": [
+            624,
+            328
+          ],
+          "visual": {
+            "highDpr": 1,
+            "antialias": false,
+            "enemyOutline": false
+          },
+          "equipped": false,
+          "camera": {
+            "fov": 32,
+            "position": [
+              3.855740605878801,
+              7.067055130385631,
+              12.290904601398479
+            ],
+            "target": [
+              -1.9,
+              0.7,
+              1.5000000000000002
+            ]
+          }
+        }
+      ],
+      "touch": [
+        {
+          "action": "dodge",
+          "ms": 15.700000000186265
+        },
+        {
+          "action": "sword",
+          "ms": 181.0999999998603
+        }
+      ],
+      "journey": "both encounters, English unavailable fallback and skip, guardian, Lv. 2 visual reward, creek, camp, Wind Blade replay, experimental preset and slash, opt-in seeded save restore, Canvas startup and sword",
+      "offOrigin": []
+    },
+    {
+      "profile": "ipad",
+      "viewport": {
+        "width": 1194,
+        "height": 834
+      },
+      "deviceScaleFactor": 2,
+      "samples": [
+        {
+          "build": "baseline",
+          "mode": "fight",
+          "quality": "high",
+          "calls": 178,
+          "triangles": 72718,
+          "frameCount": 38,
+          "samples": 36,
+          "fps": 54.570259208735095,
+          "p50": 16.600000000093132,
+          "p95": 50,
+          "size": [
+            954,
+            502
+          ],
+          "equipped": false,
+          "camera": {
+            "fov": 32,
+            "position": [
+              3.855740605878801,
+              7.067055130385631,
+              12.290904601398479
+            ],
+            "target": [
+              -1.9,
+              0.7,
+              1.5000000000000002
+            ]
+          }
+        },
+        {
+          "build": "integrated",
+          "mode": "fight",
+          "quality": "high",
+          "calls": 182,
+          "triangles": 72806,
+          "frameCount": 38,
+          "samples": 36,
+          "fps": 15.55747623163197,
+          "p50": 16.600000000093132,
+          "p95": 50,
+          "size": [
+            954,
+            502
+          ],
+          "visual": {
+            "highDpr": 1,
+            "antialias": false,
+            "enemyOutline": false
+          },
+          "equipped": false,
+          "camera": {
+            "fov": 32,
+            "position": [
+              3.855740605878801,
+              7.067055130385631,
+              12.290904601398479
+            ],
+            "target": [
+              -1.9,
+              0.7,
+              1.5000000000000002
+            ]
+          }
+        }
+      ],
+      "touch": [
+        {
+          "action": "dodge",
+          "ms": 14.700000000186265
+        },
+        {
+          "action": "sword",
+          "ms": 180.39999999990687
+        }
+      ],
+      "offOrigin": []
+    }
+  ]
+}

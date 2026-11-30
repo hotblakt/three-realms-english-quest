@@ -1,0 +1,29 @@
+# Character Rendering Integration Lab 1.0
+
+Milestone 9A-2D-2. This source-only candidate is stacked on the verified draft PR #49 head `22742e32d1fe427650f190448bfb77a59d7fac5d`. It adds a standalone forest comparison entry. The default game build, Pages workflow and existing rendering labs retain their own entry points.
+
+## Secure producer preview
+
+1. Run `npm ci` and `npm run build:character-lab`. Alternatively, use the prebuilt preview folder from the producer evidence package. The standalone build contains only the preview code and notices. The designated private GLB is supplied as a separate file.
+2. Serve that directory on a trusted computer. For an iPhone or iPad on the same trusted Wi-Fi, run `python3 -m http.server 4232 --bind <computer-LAN-IP> --directory dist/character-integration-lab`. In the package, use `--directory preview` instead. Confirm the serving directory contains only the lab build. Use the local URL `http://<computer-LAN-IP>:4232/`. Keep that server off the public internet and stop it after review.
+3. Download the approved self-contained GLB to Files on the device using the existing authenticated private source. Choose it with **載入本機 GLB**. The browser reads a File and decodes embedded textures in memory. The preview build permits blob connections only, rejects external GLB URIs and cannot fetch a repository asset.
+4. Select High and Cinematic C. Compare **A · 原始** and **C · 漫畫** at one angle. Repeat under **角色特寫** and inspect other angles. Leave both outline and shadow cut at the same values between captures. Select **量測 5 秒** for each preset and mode. Record device, OS, FPS, p50, p95, and any input delay when switching. Repeat after unload and re-import. The optional `?measure=1` probe exposes render statistics for Web Inspector or automation.
+5. The iPhone/iPad test should include actual Safari hardware and a foreground tab. Use a second run to check repeatability. Prioritize 60 FPS, with p95 at or below 33.3 ms for a repeatable 30 FPS floor. This is a static inspection scene. Gameplay throughput, rigging, animation and input stutter need further validation.
+
+The experiment, its comparison images and measured asset details can be handed to the producer through an authenticated private channel. Keep those images and the original model out of public Git, Pages and preview hosting.
+
+## Integration and limits
+
+- `asset.ts` validates an embedded GLB 2 container, disallows external buffer/image references, and uses Three.js GLTFLoader. A parent pivot centers and ground-aligns the imported bounds without editing its geometry, topology, UVs, textures or source file. Material textures retain the loader's UV transforms and color spaces. The current budgets are 24 MiB per GLB, 200k unique geometry triangles, an image dimension cap of 2048, and 48 MiB estimated RGBA/mip texture storage. The preview targets trusted, approved assets.
+- `manga.ts` preserves the source material objects for A. C creates separate materials that reuse the same albedo and compatible normal/emissive/alpha texture references. The Three.js shader path preserves UV, color, normal, skinning, morph and fog stages. C substitutes an independent directional key, adjustable shadow cutoff, hard tone bands and restricted rim. Metallic/roughness appearance stays with A. C uses an opaque static-mesh hull based on imported normals, sharing the original geometry. Skin/morph, alpha masks, transparent surfaces and material arrays do not receive this outline.
+- The original Cinematic C framing is reproduced at the settled spawn position. The detail camera is separate. Both modes share the same character transform, scene lights, scene color treatment and contact shadow. High keeps the 768-pixel shadow map, DPR cap 1.4, three bands and the full hull width. Low skips the shadow pass, caps DPR at .85 and uses two bands and a thinner hull. The stationary scene draws on changes and runs continuously only during a measurement. This removes idle GPU work and allows one shadow target to be cached across preset switches.
+- Unload restores material ownership before disposal and releases variant materials, geometries, source materials, textures, optional skeleton textures, and decoded ImageBitmaps. Cached Three.js programs for the environment or presets may remain until teardown. Render counters and RGBA/geometry byte estimates do not measure total driver memory.
+- A future Eiku profile can author a key direction, face threshold/region maps, normals and a dedicated outline rig. Verify skin/morph deformation, animation bounds, painted masks, facial expressions and silhouette behavior separately. This lab has no production character-look approval.
+
+## Research and redistribution
+
+The design draws from [Junya Motomura's Guilty Gear Xrd GDC talk](https://media.gdcvault.com/gdc2015/presentations/Motomura_Junya_GuiltyGearXrd.pdf) on controlled normals, light direction, authored shading and expanded hulls, and the Three.js [GLTFLoader](https://threejs.org/docs/pages/GLTFLoader.html) and [resource disposal](https://threejs.org/manual/#en/how-to-dispose-of-objects) documentation. No reference source code or visual asset was imported.
+
+The isolated build bundles Three.js 0.187.0 and its GLTFLoader under MIT. `licenses/three-LICENSE.txt` in the preview is a byte-for-byte copy of the installed notice. The original repository licenses and third-party manifest remain intact. No dependency or paid model was added.
+
+For a repeatable browser benchmark against a local, authorized GLB, serve the standalone build locally and run `node tests/forest-v3/character-integration-browser.mjs` with `TEST_GLB`, `TEST_BASE_URL`, optional `CHROMIUM_BIN` and optional `PLAYWRIGHT_MODULE`. Direct `EVIDENCE_DIR` outside Git. Chromium SwiftShader figures describe software-rendered viewport tests. They cannot certify iOS or iPadOS Safari performance.
