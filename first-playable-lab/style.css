@@ -13,3 +13,21 @@ header #stage { flex:1; }
   #performance { display:none; }
   #stage { font-size:.85rem; }
 }
+
+body[data-adventure-view="victory"] #panel {
+  justify-items:end;
+  padding:12px;
+  background:linear-gradient(90deg, transparent 18%, #0b211ac4 69%);
+}
+body[data-adventure-view="victory"] #card {
+  width:min(47%,280px);
+  padding:12px;
+  border:1px solid #e8c57c;
+  border-radius:12px;
+  background:#101f1df2;
+}
+body[data-integrated] .growth-level { color:#f4cf75; font-size:1.4rem; }
+@media(max-width:500px) and (orientation:portrait) {
+  body[data-adventure-view="victory"] #card { width:min(70%,280px); padding:8px; }
+  body[data-adventure-view="victory"] #card h2 { font-size:1rem; }
+}

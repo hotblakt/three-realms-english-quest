@@ -1,4 +1,5 @@
-import { configureCombatFeel, observeRun, setPresenter } from '../labs/forest-9b1/game.js';
+import { configureAdventure, configureCombatFeel, observeRun, setPresenter } from '../labs/forest-9b1/game.js';
+import { visualProfile } from './visual-profile';
 import { createPresentation } from './presentation';
 
 const display = document.querySelector<HTMLOutputElement>('#performance')!;
@@ -6,11 +7,16 @@ const quality = document.querySelector<HTMLSelectElement>('#quality')!;
 const canvas = document.querySelector<HTMLCanvasElement>('#arena canvas')!;
 const { width, height } = canvas;
 const params = new URLSearchParams(location.search);
-const after = params.get('feel') === 'after';
+const integrated = document.body.dataset.integrated === 'true';
+const after = integrated || params.get('feel') === 'after';
+const id = params.get('visual');
+const experiment = id === 'balanced' || id === 'recovery';
+const visual = integrated ? visualProfile(new URLSearchParams({ visual: experiment ? id : 'baseline' }), true, true) : undefined;
+if (integrated) configureAdventure(params.get('persistence') === 'experimental');
 configureCombatFeel(after, params.has('measure'));
 const comparison = document.createElement('span');
-comparison.textContent = after ? 'After' : 'Before';
-display.before(comparison);
+comparison.textContent = integrated ? (experiment ? visual!.label : '') : after ? 'After' : 'Before';
+if (comparison.textContent) display.before(comparison);
 let presentation: ReturnType<typeof createPresentation> = null;
 
 function canvasFallback() {
@@ -28,7 +34,7 @@ function canvasFallback() {
 
 if (params.get('renderer') !== 'canvas') {
   try {
-    presentation = createPresentation(canvas, quality, display, after);
+    presentation = createPresentation(canvas, quality, display, after, visual && { visual: visual.settings, experimentalAnimation: params.get('animation') === 'experimental' });
     if (presentation) {
       setPresenter(presentation.render);
       canvas.addEventListener('webglcontextlost', event => {

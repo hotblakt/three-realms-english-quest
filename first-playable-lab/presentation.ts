@@ -6,6 +6,9 @@ import { playerStart } from '../forest-3d-lab/rules';
 import { makeMangaVariant } from '../character-integration-lab/manga';
 import { combatV2Enemies, swordStages } from '../src/forest-v3/domain/combatV2';
 import type { AttackWindow, Point } from '../src/forest-v3/domain/contracts';
+import { makeAdventureLook } from './adventure-look';
+import { samplePose } from './experimental/pose';
+import type { VisualProfile } from './visual-profile';
 import type { Frame } from '../labs/forest-9b1/game.js';
 
 const angle = .49;
@@ -74,8 +77,9 @@ function markers(scene:T.Scene) {
   };
 }
 
-export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectElement, readout:HTMLOutputElement, after = false) {
-  const context=canvas.getContext('webgl2',{alpha:false,antialias:!after,powerPreference:'high-performance'});
+export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectElement, readout:HTMLOutputElement, after = false,
+  product?: { visual: VisualProfile; experimentalAnimation: boolean }) {
+  const context=canvas.getContext('webgl2',{alpha:false,antialias:product?.visual.antialias ?? !after,powerPreference:'high-performance'});
   if(!context) return null;
   const renderer=new T.WebGLRenderer({canvas,context});
   renderer.outputColorSpace=T.SRGBColorSpace;
@@ -113,6 +117,8 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     shell.add(plate);
   }
   foes[0].body.add(shell);
+  const look=product ? makeAdventureLook(hero,scene) : undefined;
+  look?.equip(false);
   const painters=[hero,...foes].map(({root})=>makeMangaVariant(root));
   // Combatants move over a cached static shadow map. Their contact decals follow each frame.
   for(const {root} of [hero,...foes]) root.traverse(object=>{if(object instanceof T.Mesh) object.castShadow=false;});
@@ -156,12 +162,12 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     const bounds=canvas.getBoundingClientRect();
     viewport.set(Math.max(1,bounds.width),Math.max(1,bounds.height));
     const high=quality.value==='high';
-    renderer.setPixelRatio(Math.min(devicePixelRatio||1,high?(after?1:1.4):.85));
+    renderer.setPixelRatio(Math.min(devicePixelRatio||1,high?(product?.visual.highDpr ?? (after?1:1.4)):.85));
     renderer.setSize(viewport.x,viewport.y,false);
     renderer.shadowMap.enabled=high;
     renderer.shadowMap.needsUpdate=true;
     environment?.set(true,high);
-    for(const [index,paint] of painters.entries()) paint.setMode(true,high,after && index>0 ? 0 : 1.8,.22,viewport);
+    for(const [index,paint] of painters.entries()) paint.setMode(true,high,(after && index>0 && !product?.visual.enemyOutline) ? 0 : 1.8,.22,viewport);
     camera.aspect=viewport.x/viewport.y;
     camera.updateProjectionMatrix();
     dirty=true;
@@ -172,8 +178,12 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
   resize();
   function draw(frame:Frame) {
     latest=frame;
-    const {battle,clock,delta,effects,warnings,mode}=frame;
-    if(mode===lastMode && mode!=='fight' && !dirty) return;
+    const {battle,clock,delta,effects,warnings,mode,adventure}=frame;
+    const exploring=mode==='explore';
+    const victory=mode==='victory';
+    const ageOfReward=adventure?.rewardAt===undefined ? Infinity : clock-adventure.rewardAt;
+    const celebratory=victory && ageOfReward<850 && !motion.matches;
+    if(mode===lastMode && mode!=='fight' && !exploring && !celebratory && !look?.pulse.visible && !dirty) return;
     if(mode!==lastMode || lastQuality!==quality.value) {
       frameTimes.length=0;
       lastMode=mode;
@@ -182,10 +192,11 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     }
     dirty=false;
     groundMarker.reset();
-    const player=battle?.playerPosition ?? {x:180,y:140};
+    const player=exploring && adventure?.position ? adventure.position :
+      victory ? {x:180,y:165} : battle?.playerPosition ?? {x:180,y:140};
     old.copy(hero.root.position);
     stagePosition(player,hero.root.position);
-    hero.root.rotation.y=worldDirection(after ? frame.facingVector : heading[frame.facing]??heading.east);
+    hero.root.rotation.y=worldDirection(victory ? heading.south : after ? frame.facingVector : heading[frame.facing]??heading.east);
     const action = after ? effects.filter(effect=>effect.type==='ActionStarted').at(-1) : undefined;
     const attack=after ? action?.action==='dodge'?undefined:action :
       effects.filter(effect=>effect.type==='ActionStarted').find(effect=>effect.action!=='dodge');
@@ -212,12 +223,31 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
             age<strike.windup+strike.active ? .30+.55*(age-strike.windup)/strike.active : .88 :
           attack?.action==='windBlade' && age<190 ? Math.max(.001,age/190) : 0;
       }
-      hero.move(gait,motion.matches || dash?0:stride,poseAttack,dash?.95:0,delta/1000,true);
+      if (product?.experimentalAnimation && !motion.matches && (dash || (strike && attack?.stage===1))) {
+        const pose=samplePose(dash ? 'dash' : 'slash',age,'candidate');
+        hero.applyPose(pose.joints,1,pose.torsoYaw,pose.pelvisYaw);
+      } else hero.move(gait,motion.matches || dash || victory ? 0 : stride,poseAttack,dash ? .95 : 0,delta/1000,true);
     } else {
       hero.move(clock/1000,motion.matches?0:stride,attack?Math.max(.001,(clock+190-attack.until)/190):0,dash ? .7 : 0,delta/1000);
     }
     contacts[0].position.copy(hero.root.position); contacts[0].position.y+=.026;
-    const state=battle?.enemyState.filter(foe=>foe.health>0)??[];
+    if (look) {
+      look.equip(adventure?.guardian === true,victory);
+      look.crystal.visible=exploring && !!adventure && !adventure.creek;
+      if(look.crystal.visible && adventure) {
+        stagePosition(adventure.find,look.crystal.position);
+        look.crystal.position.y+=.54;
+        look.crystal.rotation.y=clock*.002;
+      }
+      look.pulse.visible=celebratory;
+      if(celebratory){
+        look.pulse.position.copy(hero.root.position);
+        look.pulse.position.y+=.075;
+        look.pulse.scale.setScalar(1+ageOfReward/270);
+        look.pulse.material.opacity=(1-ageOfReward/850)*.8;
+      }
+    }
+    const state=exploring || victory ? [] : battle?.enemyState.filter(foe=>foe.health>0)??[];
     shell.visible=false;
     for(const [index,foe] of foes.entries()){
       const actor=state[index], bar=health[index];
@@ -243,7 +273,7 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     }
     contacts[1].visible=Boolean(state[0]);
     if (state[0]) {stagePosition(state[0].position,contacts[1].position);contacts[1].position.y+=.03;}
-    for(const warning of warnings.values()){
+    if (!victory && !exploring) for(const warning of warnings.values()){
       if(battle && battle.now<warning.closesAt) {
         const active=after && battle.now>=warning.opensAt;
         groundMarker.draw(warning.origin,warning.facing,warning.shape,active?0xff6741:0xf19c4d,active?.76:.57);
@@ -266,7 +296,7 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
         if(after) hit.scale.y*=.43;
       }
     }
-    const shots=battle?.projectileState??[];
+    const shots=exploring || victory ? [] : battle?.projectileState??[];
     for(const [i,mesh] of bolts.entries()){
       mesh.visible=Boolean(shots[i]);
       if(shots[i]) {stagePosition(shots[i].position,location);mesh.position.copy(location);mesh.position.y+=.45;}
@@ -293,6 +323,9 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
       fps:sorted.length?1000*sorted.length/sorted.reduce((a,b)=>a+b,0):null,
       p50:sorted[Math.ceil(sorted.length*.5)-1]??null,p95:sorted[Math.ceil(sorted.length*.95)-1]??null,
       size:[canvas.width,canvas.height],
+      visual: product?.visual,
+      equipped: latest?.adventure?.guardian ?? false,
+      camera: { fov:camera.fov, position:camera.position.toArray(), target:center.toArray() },
     };
   }
   let lastTime=0, lastClock=-1;

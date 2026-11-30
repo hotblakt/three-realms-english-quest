@@ -3,6 +3,7 @@ import { combatV2Enemies, combatV2Encounters, swordStages } from '../../src/fore
 import { initialProgress, applyReward } from '../../src/forest-v3/domain/progression.ts';
 import { ForestAudio, soundsForEvent } from '../../forest-v3-preview/audio.ts';
 import { geometry, width, height } from './geometry.js';
+import { CREEK_FIND, openAdventure } from './adventure.js';
 import { prompts, matches, localRecognizer } from './speech.js';
 
 const $ = id => document.getElementById(id);
@@ -17,6 +18,28 @@ let promptIndex = 0, speechOpened = false, speaking, speechTimer, speechGenerati
 let previousFrame = performance.now();
 let presenter, canvasPresenter, after = false;
 let measured = false;
+let adventure, expedition, status, rewardAt, saveEnabled;
+export function configureAdventure(persistent = false) {
+  // The integrated lab defaults to session storage in memory. The PR #59
+  // persistence path has its own key and is explicitly experimental.
+  saveEnabled = persistent;
+  const memory = new Map();
+  const volatile = { getItem: key => memory.get(key), setItem: (key, value) => memory.set(key, value) };
+  adventure = openAdventure(() => persistent ? localStorage : volatile);
+  status = adventure.status();
+  if (status.guardian) gear.add(0);
+  $('card').innerHTML = '<h1>影空・霧竹林</h1><p>打倒苔木守衛，領取青羽風刃。</p><button id="start" class="primary">開始</button>';
+  $('start').onclick = start;
+}
+function adventureView() {
+  return status && { ...status, persistent: saveEnabled && status.persistent, position: expedition, find: CREEK_FIND, rewardAt };
+}
+function awardAdventure(feat) {
+  if (!adventure) return false;
+  const earned = adventure.award(feat);
+  status = adventure.status();
+  return earned;
+}
 const inputTimes = new Map();
 const inputToAction = [];
 export function configureCombatFeel(enabled, measure = false) {
@@ -25,7 +48,7 @@ export function configureCombatFeel(enabled, measure = false) {
 }
 export function setPresenter(next) { presenter = next; }
 export function observeRun() {
-  return { mode, stage, elapsed, simulationMs: battle?.now, inputToAction: [...inputToAction], action: effects.find(event => event.type === 'ActionStarted')?.action, player: battle?.playerPosition, enemies: battle?.enemyState, hud: battle?.hud };
+  return { mode, stage, elapsed, adventure: adventureView(), simulationMs: battle?.now, inputToAction: [...inputToAction], action: effects.find(event => event.type === 'ActionStarted')?.action, player: battle?.playerPosition, enemies: battle?.enemyState, hud: battle?.hud };
 }
 const keys = new Set();
 let pointer, stick = { x:0,y:0 }, edges = {}, facingVector = { x:1,y:0 };
@@ -42,6 +65,8 @@ function start() {
   void audio.unlock();
   runs++;
   inputToAction.length = 0;
+  expedition = rewardAt = undefined;
+  if (adventure) $('camp').hidden = true;
   elapsed = 0;
   stage = 0;
   speechOpened = false;
@@ -194,6 +219,7 @@ async function settle() {
   if (result.status !== 'confirmed') { finish('試煉暫停'); return; }
   audio.play('reward');
   if (stage === 0) {
+    awardAdventure('sprout');
     mode = 'transition';
     resetInput();
     $('controls').hidden = true;
@@ -204,7 +230,52 @@ async function settle() {
     const unlock = gear.has(0) ? 1 : 0;
     const fresh = !gear.has(unlock);
     gear.add(unlock);
-    finish('🏆 守衛擊破！', fresh ? rewardNames[unlock]+(unlock === 0 ? '已解鎖 · 下局可用風刃' : '已加入收藏') : '苔木徽章已在收藏中');
+    if (adventure) {
+      const earned = awardAdventure('guardian');
+      if (earned) { rewardAt = clock; audio.play('treasure'); }
+      finishAdventure(earned);
+    } else finish('🏆 守衛擊破！', fresh ? rewardNames[unlock]+(unlock === 0 ? '已解鎖 · 下局可用風刃' : '已加入收藏') : '苔木徽章已在收藏中');
+  }
+}
+function finishAdventure(earned = false) {
+  stopSpeech();
+  resetInput();
+  mode = 'victory';
+  $('controls').hidden = true;
+  $('camp').hidden = true;
+  audio.setMode('forest');
+  // Poses and values are recorded locally. Only fixed game strings reach markup.
+  card('<h2>'+(earned ? '守衛擊破 · 等級提升！' : status.creek ? '溪畔羽晶已入收藏' : '守衛擊破！')+'</h2>'+
+    '<p class="growth-level" role="status">Lv.'+status.level+' · '+status.xp+' XP</p>'+
+    '<p>青羽風刃已裝備 · 下局可用風刃</p>'+
+    '<button id="explore" class="primary">'+(status.creek ? '再訪溪畔' : '前往溪畔')+'</button> <button id="replay">再玩一局</button>');
+  $('explore').onclick = startExploration;
+  $('replay').onclick = start;
+}
+function startExploration() {
+  resetInput();
+  mode = 'explore';
+  expedition = {x: 332, y: 185};
+  rewardAt = undefined;
+  $('panel').hidden = true;
+  $('controls').hidden = false;
+  $('camp').hidden = false;
+  $('sword').hidden = $('dash').hidden = $('wind').hidden = true;
+  $('camp').onclick = () => {
+    expedition = undefined;
+    $('sword').hidden = $('dash').hidden = false;
+    finishAdventure();
+  };
+}
+function moveExploration(move, delta) {
+  const length = Math.max(1, Math.hypot(move.x, move.y));
+  const step = Math.min(delta, 50) * .14 / length;
+  expedition = {
+    x: Math.min(515, Math.max(300, expedition.x + move.x * step)),
+    y: Math.min(218, Math.max(150, expedition.y + move.y * step)),
+  };
+  if (!status.creek && Math.hypot(expedition.x-CREEK_FIND.x, expedition.y-CREEK_FIND.y) < 15 && awardAdventure('creek')) {
+    audio.play('treasure');
   }
 }
 const moveKeys = {ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]};
@@ -214,10 +285,10 @@ function queueAction(action) {
 }
 const actionKeys = {j:'sword',k:'dodge',l:'windBlade'};
 addEventListener('keydown', e => {
-  if (mode !== 'fight') return;
+  if (mode !== 'fight' && mode !== 'explore') return;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (key in moveKeys) { e.preventDefault(); keys.add(key); }
-  if (!e.repeat && key in actionKeys) queueAction(actionKeys[key]);
+  if (mode === 'fight' && !e.repeat && key in actionKeys) queueAction(actionKeys[key]);
 });
 addEventListener('keyup', e => keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
 function moveStick(e) {
@@ -283,34 +354,40 @@ function frame(now) {
     if (['fight','rest','transition'].includes(mode)) elapsed += delta;
     if (elapsed >= runTime && ['fight','rest','transition'].includes(mode)) finish('試煉時間到');
     if (mode === 'rest' && elapsed-restAt >= 20000) next();
-    if (mode === 'fight') {
+    if (mode === 'fight' || mode === 'explore') {
       const move = {...stick};
       for (const key of keys) { move.x+=moveKeys[key][0]; move.y+=moveKeys[key][1]; }
       if (move.x || move.y) {
         facing = Math.abs(move.x)>=Math.abs(move.y) ? (move.x>0?'east':'west') : (move.y>0?'south':'north');
         facingVector = move;
       }
-      if (after) {
-        battle.update({move, dodge:edges.dodge});
-        if (edges.sword) battle.update({move, sword:true});
-        else if (edges.windBlade) battle.update({move, windBlade:true});
-      } else battle.update({move,...edges});
-      edges={};
-      for (const event of battle.drainEvents()) onCombat(event);
-      $('dash').style.opacity = battle.hud.dodgeReady ? '' : '.6';
-      $('wind').hidden = !gear.has(0);
-      $('wind').disabled = !battle.hud.windBladeReady;
-      if (battle.hud.phase === 'settlement') void settle();
-      else if (battle.hud.phase === 'failed') finish('這次先回營地');
+      if (mode === 'explore') moveExploration(move,delta);
+      else {
+        if (after) {
+          battle.update({move, dodge:edges.dodge});
+          if (edges.sword) battle.update({move, sword:true});
+          else if (edges.windBlade) battle.update({move, windBlade:true});
+        } else battle.update({move,...edges});
+        edges={};
+        for (const event of battle.drainEvents()) onCombat(event);
+        $('dash').style.opacity = battle.hud.dodgeReady ? '' : '.6';
+        $('wind').hidden = !gear.has(0);
+        $('wind').disabled = !battle.hud.windBladeReady;
+        if (battle.hud.phase === 'settlement') void settle();
+        else if (battle.hud.phase === 'failed') finish('這次先回營地');
+      }
     }
     const seconds = Math.max(0,Math.ceil((runTime-elapsed)/1000));
-    const time = Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+    const time = mode === 'explore' ? '溪畔' : Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
     if ($('clock').textContent !== time) $('clock').textContent=time;
-    const hud = battle ? ['竹芽','竹芽與風籽','苔木守衛'][stage]+'　♥ '+Math.max(0,battle.hud.health) : '霧竹林試煉';
+    if (adventure && document.body.dataset.adventureView !== mode) document.body.dataset.adventureView = mode;
+    const stageName = mode === 'explore' ? (status.creek ? '羽晶已收入收藏' : '沿溪光找羽晶') :
+      battle ? ['竹芽','竹芽與風籽','苔木守衛'][stage]+'　♥ '+Math.max(0,battle.hud.health) : '霧竹林試煉';
+    const hud = status ? 'Lv.'+status.level+' · '+stageName : stageName;
     if ($('stage').textContent !== hud) $('stage').textContent=hud;
     effects = effects.filter(effect => effect.until > clock);
     const view = {
-      mode, stage, battle, facing, facingVector, effects, warnings, clock, delta: Math.min(delta,50),
+      mode, stage, battle, facing, facingVector, effects, warnings, clock, adventure: adventureView(), delta: Math.min(delta,50),
     };
     if (presenter) presenter(view);
     else (canvasPresenter ??= makeCanvasPresenter())(view);
@@ -358,8 +435,13 @@ function makeCanvasPresenter() {
     }
     ctx.restore();
   }
-  return function draw({ battle, facing, warnings, effects }) {
+  return function draw({ battle, facing, warnings, effects, mode, adventure }) {
     ctx.drawImage(backdrop,0,0);
+    if(mode==='explore' && adventure?.position){
+      if(!adventure.creek) ellipse(adventure.find,9,9,'#9cf3ed');
+      ellipse(adventure.position,12,15,'#f5ca71');
+      return;
+    }
     if(!battle) return;
     for(const warning of warnings.values()){
       if(battle.now < warning.closesAt) shape(warning.origin,warning.facing,warning.shape,

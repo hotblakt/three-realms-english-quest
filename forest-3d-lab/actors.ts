@@ -44,12 +44,14 @@ export function makeTraveler(scene:T.Scene) {
   const weapon=joint(limbs[1].arm,.05,-.421,.015);weapon.rotation.x=1.23;
   part(weapon,new T.CylinderGeometry(.042,.046,.23,7),leather,0,-.02,0);
   part(weapon,new T.BoxGeometry(.22,.053,.10),trim,0,-.14,0);
-  part(weapon,new T.BoxGeometry(.085,.58,.045),blade,0,-.459,0);
-  part(weapon,new T.ConeGeometry(.059,.15,4),blade,0,-.815,0).rotation.x=Math.PI;
+  const bladeBody=part(weapon,new T.BoxGeometry(.085,.58,.045),blade,0,-.459,0);
+  const bladePoint=part(weapon,new T.ConeGeometry(.059,.15,4),blade,0,-.815,0);
+  bladePoint.rotation.x=Math.PI;
 
-  const move=(seconds:number,stride:number,attack:number,dash:number,dt:number,combatFeel=false)=>{
-    const pose=jointTargets(seconds*12,stride,attack,dash);
-    const weight=combatFeel && (attack>0 || dash>0) ? 1 : 1-Math.exp(-dt*(combatFeel?30:19));
+  const bladeTip=joint(weapon,0,-.89,0);
+  const applyPose=(pose: ReturnType<typeof jointTargets>,weight=1,torsoYaw=0,pelvisYaw=0)=>{
+    torso.rotation.y=torsoYaw;
+    for(const {hip} of limbs) hip.rotation.y=pelvisYaw;
     const bend=(joint:T.Object3D,value:number)=>{joint.rotation.x=T.MathUtils.lerp(joint.rotation.x,value,weight);};
     bend(limbs[0].hip,pose.leftHip);bend(limbs[1].hip,pose.rightHip);
     bend(limbs[0].knee,pose.leftKnee);bend(limbs[1].knee,pose.rightKnee);
@@ -58,7 +60,11 @@ export function makeTraveler(scene:T.Scene) {
     swing.rotation.y=T.MathUtils.lerp(swing.rotation.y,pose.sweep,weight);
     torso.position.y=T.MathUtils.lerp(torso.position.y,.83+pose.bob,weight);
   };
-  return { root, move };
+  const move=(seconds:number,stride:number,attack:number,dash:number,dt:number,combatFeel=false)=>{
+    const weight=combatFeel && (attack>0 || dash>0) ? 1 : 1-Math.exp(-dt*(combatFeel?30:19));
+    applyPose(jointTargets(seconds*12,stride,attack,dash),weight);
+  };
+  return { root, move, applyPose, weapon, bladeTip, head, torso, bladeParts: [bladeBody, bladePoint] as const };
 }
 
 export function makeSpirit(scene:T.Scene){
