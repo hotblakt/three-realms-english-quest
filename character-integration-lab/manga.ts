@@ -124,8 +124,13 @@ export function makeMangaVariant(root: T.Group, eiku = false, supportMorph = fal
           '#include <project_vertex>',
           '#include <project_vertex>\n  vActorPoint = (eikuSpace * modelMatrix * vec4(transformed, 1.0)).xyz;',
         );
+        // The distributed Three.js shader drops comments. Insert E at a stable chunk
+        // boundary and leave D's observed r187 fragment output unchanged.
+        const studioPaint = lighting.replace('vec3 outgoingLight =', 'outgoingLight =') +
+          eikuLighting.replace('  outgoingLight = paint', animeLighting + '  outgoingLight = paint');
         shader.fragmentShader = 'uniform vec3 eikuFaceKey;\nuniform float eikuOptimized;\nuniform float eikuStudio;\n' +
-          eikuRegions + shader.fragmentShader.replace(lighting, lighting + eikuLighting.replace('  outgoingLight = paint', animeLighting + '  outgoingLight = paint'));
+          eikuRegions + shader.fragmentShader.replace(lighting, lighting + eikuLighting)
+            .replace('#include <opaque_fragment>', `if (eikuStudio > 0.5) { ${studioPaint} }\n#include <opaque_fragment>`);
       };
       refined.customProgramCacheKey = () => 'eiku-manga-v1';
     }

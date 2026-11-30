@@ -13,6 +13,8 @@ V1.1 has one material and no authored region masks. The E ramp therefore uses ge
 
 References: [Guilty Gear Xrd GDC talk](https://www.gdcvault.com/play/1022031) for authored character-specific lighting and anime shadow placement, and [VRM MToon](https://vrm.dev/univrm/shaders/shader_mtoon/) for separate rim and adjustable outline channels. The shader in this review is original project code.
 
+The distributed Three.js r187 shader removes the comment used as an insertion marker by the older body shader. D preserves the visual output of the pinned build. E inserts its own body shading before the stable opaque-fragment chunk. An outline-off capture test isolates the new body shading.
+
 ## Private device review
 
 Run `npm run build:eiku-anime-v2`. The code-only output lands in `dist/eiku-anime-v2/`. The owner-only Site deploy receives the verified archival V1.1 GLB separately at `review-models/v11.glb`. The browser auto-loads that same-origin file after sign-in and checks SHA-256 before parsing it. The public repository, its CI and production Pages carry no private model or images.
