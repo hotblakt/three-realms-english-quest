@@ -1,0 +1,50 @@
+{
+  "pilot": "automation-5-pilot-01",
+  "status": "awaiting_human_decision",
+  "queueCommit": "564574b38728d114a8e8af6c7aa13ec4005c4bc7",
+  "baseline": "a9ec350af677c1b3ee1b4a3809138e6a8d1f0dd4",
+  "verified": [
+    {
+      "task": "A",
+      "claimCommit": "d90da2a18e03ec85a183ace9e05252a0c0dc9cf8",
+      "outputCommit": "ee45660b216d84cd240463abe87c71467d185be9",
+      "runId": 46428942646,
+      "jobId": 141883192890,
+      "ci": "success",
+      "claimToOutputSeconds": 24,
+      "runCreatedToUpdatedSeconds": 10
+    },
+    {
+      "task": "B",
+      "claimCommit": "e39e706636247acd5d2e27f102a44a86624f04c1",
+      "outputCommit": "8936a507147bb9d242032a85394e5082975490ac",
+      "runId": 46429117327,
+      "jobId": 141883805697,
+      "ci": "success",
+      "claimToOutputSeconds": 30,
+      "runCreatedToUpdatedSeconds": 10
+    }
+  ],
+  "duplicateClaim": {
+    "task": "A",
+    "httpStatus": 422,
+    "additionalClaimCreated": false
+  },
+  "measured": {
+    "successfulTasks": 2,
+    "totalTasks": 2,
+    "queueToFinalCiSeconds": 115,
+    "humanOperationalActions": 0,
+    "humanOperationalSeconds": 0,
+    "humanDecisionTimeSeconds": null,
+    "perWorkerModelRuntimeSeconds": null
+  },
+  "scopes": {
+    "aiWorkers": "same-session Codex subagents; isolated output directories by instruction; no per-worker credential sandbox",
+    "actions": "contents:read; checkout credentials not persisted",
+    "remoteDelivery": "Main AI used existing repository connector, limited operationally to pilot branch",
+    "crossWork": "no named Work dispatch verified; no permanent trigger installed",
+    "budget": "no paid API or purchase used; two synthetic tasks, one authorized attempt each"
+  },
+  "gate": "Producer decision required before expanding the pilot, granting new permissions, merging or publishing."
+}
