@@ -9,6 +9,7 @@ import type { AttackWindow, Point } from '../src/forest-v3/domain/contracts';
 import { makeAdventureLook } from './adventure-look';
 import { samplePose } from './experimental/pose';
 import type { VisualProfile } from './visual-profile';
+import type { OfficialEiku } from './official-eiku';
 import type { Frame } from '../labs/forest-9b1/game.js';
 
 const angle = .49;
@@ -78,7 +79,7 @@ function markers(scene:T.Scene) {
 }
 
 export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectElement, readout:HTMLOutputElement, after = false,
-  product?: { visual: VisualProfile; experimentalAnimation: boolean }) {
+  product?: { visual: VisualProfile; experimentalAnimation: boolean }, official?: OfficialEiku) {
   const context=canvas.getContext('webgl2',{alpha:false,antialias:product?.visual.antialias ?? !after,powerPreference:'high-performance'});
   if(!context) return null;
   const renderer=new T.WebGLRenderer({canvas,context});
@@ -104,7 +105,9 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     for(const obstacle of parts.obstacles) if(clearing(obstacle.position.x,obstacle.position.z)) obstacle.visible=false;
     environment=createArt(scene,parts,ambient,key,clearing);
   })(0,false);
-  const hero=makeTraveler(scene);
+  const traveler=official ? undefined : makeTraveler(scene);
+  const hero=official ?? traveler!;
+  if (official) scene.add(hero.root);
   const foes=Array.from({length:2},()=>makeSpirit(scene));
   // A separate armor silhouette identifies the boss while retaining the procedural spirit rig.
   const shell = new T.Group();
@@ -117,9 +120,9 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     shell.add(plate);
   }
   foes[0].body.add(shell);
-  const look=product ? makeAdventureLook(hero,scene) : undefined;
+  const look=product ? makeAdventureLook(hero,scene,!!official) : undefined;
   look?.equip(false);
-  const painters=[hero,...foes].map(({root})=>makeMangaVariant(root));
+  const painters=[...(traveler ? [traveler] : []),...foes].map(({root})=>makeMangaVariant(root));
   // Combatants move over a cached static shadow map. Their contact decals follow each frame.
   for(const {root} of [hero,...foes]) root.traverse(object=>{if(object instanceof T.Mesh) object.castShadow=false;});
   const contacts=groundContact(scene);
@@ -154,6 +157,7 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
   const viewport=new T.Vector2();
   const old=new T.Vector3(), location=new T.Vector3();
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  let lastAnimationClock=-1, victoryMotionAt=0, locomotionMs=0;
   let dirty=true, lastMode='', lastQuality='', count=0;
   const frameTimes:number[]=[];
   let latest:Frame|undefined;
@@ -167,7 +171,7 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     renderer.shadowMap.enabled=high;
     renderer.shadowMap.needsUpdate=true;
     environment?.set(true,high);
-    for(const [index,paint] of painters.entries()) paint.setMode(true,high,(after && index>0 && !product?.visual.enemyOutline) ? 0 : 1.8,.22,viewport);
+    for(const [index,paint] of painters.entries()) paint.setMode(true,high,(after && index>=(traveler ? 1 : 0) && !product?.visual.enemyOutline) ? 0 : 1.8,.22,viewport);
     camera.aspect=viewport.x/viewport.y;
     camera.updateProjectionMatrix();
     dirty=true;
@@ -182,8 +186,11 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     const exploring=mode==='explore';
     const victory=mode==='victory';
     const ageOfReward=adventure?.rewardAt===undefined ? Infinity : clock-adventure.rewardAt;
+    if (victory && mode!==lastMode) victoryMotionAt=clock;
+    const victoryAge=clock-victoryMotionAt;
+    const victoryMotion=!!official && victory && victoryAge<1700;
     const celebratory=victory && ageOfReward<850 && !motion.matches;
-    if(mode===lastMode && mode!=='fight' && !exploring && !celebratory && !look?.pulse.visible && !dirty) return;
+    if(mode===lastMode && mode!=='fight' && !exploring && !celebratory && !victoryMotion && !look?.pulse.visible && !dirty) return;
     if(mode!==lastMode || lastQuality!==quality.value) {
       frameTimes.length=0;
       lastMode=mode;
@@ -209,7 +216,24 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     if (after && action && (dash || (strike && age<strike.windup+strike.active))) {
       hero.root.rotation.y=worldDirection(action.facing);
     }
-    if (after) {
+    if (official) {
+      // Exported Eiku faces +X; the arena yaw convention faces +Z.
+      hero.root.rotation.y -= Math.PI / 2;
+      const step = clock === lastAnimationClock ? 0 : delta / 1000;
+      lastAnimationClock = clock;
+      locomotionMs = stride>.06 && !dash ? locomotionMs+step*1000 : 0;
+      if (victory) official.animate('Victory',victoryMotionAt,step,victoryAge/1000);
+      else if (action?.action === 'dodge' && age < 283) official.animate('Dash',action.atMs,step,age/1000);
+      else if (strike && action && age < strike.windup+strike.active+strike.recovery) {
+        // The first native swing retains its 0–45/45–125/125–235 ms event landmarks.
+        // Other combo stages use the same archived swing mapped to their established windows.
+        const clipMs = age < strike.windup ? 45*age/strike.windup :
+          age < strike.windup+strike.active ? 45+80*(age-strike.windup)/strike.active :
+          125+110*(age-strike.windup-strike.active)/strike.recovery;
+        official.animate('Sword Attack',action.atMs,step,clipMs/1000);
+      } else official.animate(stride>.68 && locomotionMs>=160 ? 'Run' : stride>.06 ? 'Walk' : 'Idle',0,step);
+      official.style(quality.value==='high',1.65,viewport);
+    } else if (traveler && after) {
       if (!dash) gait+=distanceMoved*pixels/123;
       const contact=effects.filter(effect=>effect.type==='HitResolved' && effect.sourceId==='player' && effect.hpDelta<0).at(-1);
       if (!motion.matches && contact?.type==='HitResolved' && contact.until!==lastHit) {
@@ -225,10 +249,10 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
       }
       if (product?.experimentalAnimation && !motion.matches && (dash || (strike && attack?.stage===1))) {
         const pose=samplePose(dash ? 'dash' : 'slash',age,'candidate');
-        hero.applyPose(pose.joints,1,pose.torsoYaw,pose.pelvisYaw);
-      } else hero.move(gait,motion.matches || dash || victory ? 0 : stride,poseAttack,dash ? .95 : 0,delta/1000,true);
-    } else {
-      hero.move(clock/1000,motion.matches?0:stride,attack?Math.max(.001,(clock+190-attack.until)/190):0,dash ? .7 : 0,delta/1000);
+        traveler.applyPose(pose.joints,1,pose.torsoYaw,pose.pelvisYaw);
+      } else traveler.move(gait,motion.matches || dash || victory ? 0 : stride,poseAttack,dash ? .95 : 0,delta/1000,true);
+    } else if (traveler) {
+      traveler.move(clock/1000,motion.matches?0:stride,attack?Math.max(.001,(clock+190-attack.until)/190):0,dash ? .7 : 0,delta/1000);
     }
     contacts[0].position.copy(hero.root.position); contacts[0].position.y+=.026;
     if (look) {
@@ -312,7 +336,7 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     }
     if(count%20===0 || mode!=='fight') {
       const stats=probe();
-      readout.value=`漫畫 C · ${quality.value==='high'?'High':'Low'} · ${stats.fps?.toFixed(0)??'—'} FPS`;
+      readout.value=`${official ? '影空 F' : '漫畫 C'} · ${quality.value==='high'?'High':'Low'} · ${stats.fps?.toFixed(0)??'—'} FPS`;
     }
   }
   function probe() {
@@ -324,6 +348,7 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
       p50:sorted[Math.ceil(sorted.length*.5)-1]??null,p95:sorted[Math.ceil(sorted.length*.95)-1]??null,
       size:[canvas.width,canvas.height],
       visual: product?.visual,
+      official: official?.probe(),
       equipped: latest?.adventure?.guardian ?? false,
       camera: { fov:camera.fov, position:camera.position.toArray(), target:center.toArray() },
     };
@@ -342,6 +367,6 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
       if(latest) { dirty=true; draw(latest); }
       return canvas.toDataURL('image/png');
     },
-    dispose() { observer.disconnect();quality.removeEventListener('input',resize);renderer.dispose(); },
+    dispose() { observer.disconnect();quality.removeEventListener('input',resize);official?.dispose();renderer.dispose(); },
   };
 }

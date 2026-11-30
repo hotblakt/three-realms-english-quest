@@ -4,9 +4,10 @@ import { defineConfig } from 'vite';
 import thirdParty from './licenses/third-party.json';
 
 export default defineConfig(({ mode }) => {
-  const integrated = mode === 'playable-two';
+  const official = mode === 'playable-three';
+  const integrated = mode === 'playable-two' || official;
   const playable = mode === 'first-playable' || integrated;
-  const lab = integrated ? 'first-playable-2-lab' : playable ? 'first-playable-lab' : mode === 'environment-art' ? 'environment-art-lab' : 'character-integration-lab';
+  const lab = official ? 'first-playable-3-lab' : integrated ? 'first-playable-2-lab' : playable ? 'first-playable-lab' : mode === 'environment-art' ? 'environment-art-lab' : 'character-integration-lab';
   return {
     root: fileURLToPath(new URL(playable ? './labs/forest-9b1/' : `./${lab}/`, import.meta.url)),
     publicDir: false,
@@ -20,7 +21,7 @@ export default defineConfig(({ mode }) => {
           if (!playable) return html;
           if(integrated) html=html.replace('<main>', '<body data-integrated="true"><main>')
             .replace('<button id="wind" hidden>', '<button id="camp" hidden>回營地</button><button id="wind" hidden>');
-          return html.replace('<title>', `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'"><title>`)
+          return html.replace('<title>', `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ${official ? "'self' blob:" : "'none'"}; img-src data: ${official ? 'blob:' : ''}; base-uri 'none'; form-action 'none'"><title>`)
             .replace('<main>', '<link rel="stylesheet" href="../../first-playable-lab/style.css"><main>')
             .replace('<button id="mute"', '<output id="performance" aria-label="顯示模式"></output><select id="quality" aria-label="畫質"><option value="high">High</option><option value="low">Low</option></select><button id="mute"')
             .replace('<section id="arena">', '<section id="arena"><output id="boss-note" aria-live="polite"></output>')
