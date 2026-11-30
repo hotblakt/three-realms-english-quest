@@ -4,6 +4,7 @@ import { groundContact } from '../forest-3d-lab/actors';
 import { playerStart } from '../forest-3d-lab/rules';
 import { disposeTree, readCharacter } from './asset';
 import { makeMangaVariant } from './manga';
+import { comparisonModes, eikuV10Sha256, loadReviewModel, readBangsKey } from './convergence';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#world')!;
 const status = document.querySelector<HTMLOutputElement>('#status')!;
@@ -18,8 +19,10 @@ const cut = document.querySelector<HTMLInputElement>('#cut')!;
 const unload = document.querySelector<HTMLButtonElement>('#unload')!;
 const measure = document.querySelector<HTMLButtonElement>('#measure')!;
 
-const eiku = import.meta.env.MODE === 'eiku-premium';
-const eikuSha256 = '945ae41a1564456c81c8cd6af83547e7691de2840e1721ac9077f2f6603703b6';
+const convergence = import.meta.env.MODE === 'eiku-convergence';
+const eiku = convergence || import.meta.env.MODE === 'eiku-premium';
+const bangs = document.querySelector<HTMLSelectElement>('#bangs')!;
+const bangsRow = document.querySelector<HTMLLabelElement>('#bangs-row')!;
 const front = document.querySelector<HTMLSelectElement>('#front')!;
 if (eiku) {
   document.title = 'Three Realms · Eiku 漫畫渲染';
@@ -39,6 +42,16 @@ if (eiku) {
   status.value = '從裝置選擇已封存的正式 Eiku V1.0 GLB。';
 }
 
+if (convergence) {
+  document.body.dataset.convergence = '';
+  document.title = 'Three Realms · Eiku A/B/C/D';
+  document.querySelector('h1')!.textContent = 'Eiku A/B/C/D';
+  mode.replaceChildren(new Option('A · V1.0 原始', 'A'), new Option('B · V1.0 漫畫', 'B'),
+    new Option('C · V1.1 漫畫', 'C'), new Option('D · V1.1 最佳化', 'D', true, true));
+  view.options[0].textContent = '遊戲 Camera C';
+  view.options[1].textContent = '全身特寫';
+  status.value = '正在驗證私人模型…';
+}
 const params = new URLSearchParams(location.search);
 if (params.has('capture') && !eiku) document.body.dataset.capture = '';
 
@@ -81,7 +94,10 @@ function launch() {
   const yaw = 0.49;
   const elevation = 0.48;
   const distance = 3.2 / Math.tan(T.MathUtils.degToRad(16)) * Math.cos(elevation) / Math.cos(0.77);
-  const center = new T.Vector3(x + 1.25, 0.7, z - 1.7);
+  // Match the gameplay camera's settled spawn target and clamp in the review.
+  const center = convergence
+    ? new T.Vector3(T.MathUtils.clamp(x + 1.25, -5.2, 4), 0.7, T.MathUtils.clamp(z - 1.7, -5.6, 4))
+    : new T.Vector3(x + 1.25, 0.7, z - 1.7);
   cinematic.position.copy(center).add(new T.Vector3(
     Math.sin(yaw) * Math.cos(elevation) * distance, Math.sin(elevation) * distance,
     Math.cos(yaw) * Math.cos(elevation) * distance,
@@ -96,6 +112,10 @@ function launch() {
   const viewport = new T.Vector2();
   let character: Awaited<ReturnType<typeof readCharacter>> | undefined;
   let variant: ReturnType<typeof makeMangaVariant> | undefined;
+  let secondCharacter: typeof character;
+  let secondVariant: typeof variant;
+  let bangsKey: ReturnType<typeof readBangsKey> | undefined;
+  const modelRequest = new AbortController();
   let compileMs: Record<string, number> = {};
   let firstDrawCpuMs: Record<string, number> = {};
   let importMs = 0;
@@ -122,7 +142,10 @@ function launch() {
       geometryCount: renderer.info.memory.geometries,
       textureCount: renderer.info.memory.textures,
       programs: renderer.info.programs?.length ?? 0,
-      stats: character?.stats ?? null, importMs, compileMs, firstDrawCpuMs,
+      stats: (secondCharacter?.actor.visible ? secondCharacter : character)?.stats ?? null,
+      ...(convergence && { bangs: bangsKey?.get(), secondModel: secondCharacter?.stats ?? null,
+        actorScale: character?.actor.scale.y, v11Scale: secondCharacter?.actor.scale.y }),
+      importMs, compileMs, firstDrawCpuMs,
       mode: mode.value, ...(eiku && { front: front.value }), quality: quality.value, angle: angle.value, view: view.value,
       frames: frames.length,
       fps: frames.length ? frames.length * 1000 / frames.reduce((sum, time) => sum + time, 0) : null,
@@ -151,8 +174,17 @@ function launch() {
   }
 
   function apply(selected = mode.value) {
-    variant?.setRefinement(eiku && selected === 'C', Number(front.value));
-    variant?.setMode(selected !== 'A', high(), Number(width.value), Number(cut.value), viewport);
+    const newer = convergence && (selected === 'C' || selected === 'D');
+    if (character && secondCharacter && character.actor.visible === newer) {
+      character.actor.visible = !newer;
+      secondCharacter.actor.visible = newer;
+      renderer.shadowMap.needsUpdate = true;
+    }
+    bangsRow.hidden = !newer || !bangsKey;
+    const active = newer ? secondVariant : variant;
+    active?.setRefinement(convergence ? selected !== 'A' : eiku && selected === 'C',
+      Number(front.value), selected === 'D');
+    active?.setMode(selected !== 'A', high(), Number(width.value), Number(cut.value), viewport);
   }
 
   function update() {
@@ -180,6 +212,9 @@ function launch() {
   function removeCharacter() {
     finishSample();
     variant?.dispose();
+    secondVariant?.dispose();
+    secondCharacter?.dispose();
+    secondVariant = secondCharacter = bangsKey = undefined;
     if (character) {
       character.dispose();
       contact.geometry.dispose();
@@ -207,7 +242,7 @@ function launch() {
     let next: typeof character;
     let nextVariant: typeof variant;
     try {
-      next = await readCharacter(file, eiku ? eikuSha256 : undefined);
+      next = await readCharacter(file, eiku ? eikuV10Sha256 : undefined);
       if (disposed || lost) return;
       const parsedMs = performance.now() - started;
       nextVariant = makeMangaVariant(next.actor, eiku);
@@ -251,6 +286,70 @@ function launch() {
     }
   });
 
+  async function loadComparison() {
+    loading = true;
+    mode.disabled = bangs.disabled = true;
+    const started = performance.now();
+    const results = await Promise.allSettled([
+      loadReviewModel('v10', modelRequest.signal),
+      loadReviewModel('v11', modelRequest.signal),
+    ]);
+    let installed = false;
+    try {
+      const [v10, v11] = results;
+      if (v10.status === 'rejected') throw v10.reason;
+      if (v11.status === 'rejected') throw v11.reason;
+      if (disposed || lost) return;
+      bangsKey = readBangsKey(v11.value.actor);
+      character = v10.value;
+      secondCharacter = v11.value;
+      installed = true;
+      variant = makeMangaVariant(character.actor, true);
+      secondVariant = makeMangaVariant(secondCharacter.actor, true, true);
+      importMs = performance.now() - started;
+      for (const { actor } of [character, secondCharacter]) {
+        actor.position.set(x, floor, z);
+        actor.rotation.y = T.MathUtils.degToRad(Number(angle.value));
+        scene.add(actor);
+      }
+      secondCharacter.actor.visible = false;
+      contact.visible = true;
+      renderer.shadowMap.needsUpdate = true;
+      for (const style of comparisonModes) {
+        apply(style);
+        const start = performance.now();
+        await renderer.compileAsync(scene, camera());
+        if (disposed || lost) return;
+        compileMs[style] = performance.now() - start;
+        const firstDraw = performance.now();
+        render();
+        firstDrawCpuMs[style] = performance.now() - firstDraw;
+      }
+      if (params.has('capture')) document.body.dataset.capture = '';
+      status.value = 'V1.0 與 V1.1 已驗證 · 點選 A/B/C/D 比較';
+      document.body.dataset.models = 'verified';
+      update();
+    } catch (error) {
+      if (!disposed && !lost) {
+        status.value = error instanceof Error ? error.message : '私人模型載入失敗。';
+        document.body.dataset.models = 'error';
+      }
+      if (character) removeCharacter();
+      render();
+    } finally {
+      if (!installed) for (const result of results) if (result.status === 'fulfilled') result.value.dispose();
+      loading = false;
+      if (!disposed && !lost) {
+        mode.disabled = bangs.disabled = measure.disabled = !character;
+      }
+    }
+  }
+
+  bangs.addEventListener('input', () => {
+    bangsKey?.set(Number(bangs.value));
+    renderer.shadowMap.needsUpdate = true;
+    update();
+  });
   unload.addEventListener('click', () => {
     removeCharacter();
     status.value = '已卸載角色。';
@@ -269,7 +368,9 @@ function launch() {
   for (const control of [mode, view, width, cut, front]) control.addEventListener('input', update);
   quality.addEventListener('input', resize);
   angle.addEventListener('input', () => {
-    if (character) character.actor.rotation.y = T.MathUtils.degToRad(Number(angle.value));
+    const yaw = T.MathUtils.degToRad(Number(angle.value));
+    if (character) character.actor.rotation.y = yaw;
+    if (secondCharacter) secondCharacter.actor.rotation.y = yaw;
     renderer.shadowMap.needsUpdate = true;
     update();
   });
@@ -286,12 +387,14 @@ function launch() {
     lost = true;
     finishSample();
     filePicker.disabled = unload.disabled = true;
-    status.value = '圖形環境已中斷。請重新整理並重新選擇 GLB。';
+    modelRequest.abort();
+    status.value = convergence ? '圖形環境已中斷。請重新開啟此頁。' : '圖形環境已中斷。請重新整理並重新選擇 GLB。';
   });
   window.addEventListener('pagehide', event => {
     finishSample();
     if (event.persisted) return;
     disposed = true;
+    modelRequest.abort();
     observer.disconnect();
     removeCharacter();
     disposeTree(scene);
@@ -314,6 +417,7 @@ function launch() {
     integrationFrame: () => { render(); return canvas.toDataURL('image/png'); },
   });
   document.body.dataset.ready = 'true';
+  if (convergence) void loadComparison();
 }
 
 try {

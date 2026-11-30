@@ -35,10 +35,16 @@ const lighting = /* glsl */ `
 const hullVertex = /* glsl */ `
 uniform vec2 viewport;
 uniform float width;
+#include <morphtarget_pars_vertex>
 void main() {
-  vec4 view = modelViewMatrix * vec4(position, 1.0);
+  #include <morphinstance_vertex>
+  #include <beginnormal_vertex>
+  #include <morphnormal_vertex>
+  #include <begin_vertex>
+  #include <morphtarget_vertex>
+  vec4 view = modelViewMatrix * vec4(transformed, 1.0);
   vec4 clip = projectionMatrix * view;
-  vec4 expanded = projectionMatrix * vec4(view.xyz + normalize(normalMatrix * normal) * 0.03, 1.0);
+  vec4 expanded = projectionMatrix * vec4(view.xyz + normalize(normalMatrix * objectNormal) * 0.03, 1.0);
   vec2 direction = (expanded.xy / expanded.w - clip.xy / clip.w) * viewport;
   clip.xy += direction / max(length(direction), 0.0001) * 2.0 * width * clip.w / viewport;
   gl_Position = clip;
@@ -51,11 +57,12 @@ void main() {
 }
 `;
 
-export function makeMangaVariant(root: T.Group, eiku = false) {
+export function makeMangaVariant(root: T.Group, eiku = false, supportMorph = false) {
   const eikuUniforms = {
     eikuSpace: { value: new T.Matrix4() },
     eikuFront: { value: new T.Vector3(0, 0, 1) },
     eikuFaceKey: { value: new T.Vector3() },
+    eikuOptimized: { value: 0 },
   };
   const rootRotation = new T.Quaternion();
   const normalizedScale = new T.Matrix4();
@@ -69,10 +76,10 @@ export function makeMangaVariant(root: T.Group, eiku = false) {
     mangaShadow: { value: new T.Color(0xae9dc4) },
   };
   function makeOutline(refined: boolean) {
-    const vertexShader = refined ? eikuVertex + eikuRegions
+    const vertexShader = refined ? eikuVertex + 'uniform float eikuOptimized;\n' + eikuRegions
       .replace('varying vec3 vActorPoint;', '') + hullVertex
-      .replace('vec4 view =', 'vActorPoint = (eikuSpace * modelMatrix * vec4(position, 1.0)).xyz;\n  vec4 view =')
-      .replace('* 2.0 * width', '* 2.0 * width * (1.0 - 0.40 * eikuRegions().x)') : hullVertex;
+      .replace('vec4 view =', 'vActorPoint = (eikuSpace * modelMatrix * vec4(transformed, 1.0)).xyz;\n  vec4 view =')
+      .replace('* 2.0 * width', '* 2.0 * width * (1.0 - (0.40 + 0.16 * eikuOptimized) * eikuRegions().x)') : hullVertex;
     const fragmentShader = refined ? hullFragment.replace(
       'vec4(0.009, 0.009, 0.017, 1.0)', 'vec4(0.014, 0.012, 0.029, 1.0)',
     ) : hullFragment;
@@ -115,7 +122,7 @@ export function makeMangaVariant(root: T.Group, eiku = false) {
           '#include <project_vertex>',
           '#include <project_vertex>\n  vActorPoint = (eikuSpace * modelMatrix * vec4(transformed, 1.0)).xyz;',
         );
-        shader.fragmentShader = 'uniform vec3 eikuFaceKey;\n' +
+        shader.fragmentShader = 'uniform vec3 eikuFaceKey;\nuniform float eikuOptimized;\n' +
           eikuRegions + shader.fragmentShader.replace(lighting, lighting + eikuLighting);
       };
       refined.customProgramCacheKey = () => 'eiku-manga-v1';
@@ -134,12 +141,15 @@ export function makeMangaVariant(root: T.Group, eiku = false) {
     const manga = Array.isArray(original) ? converted : converted[0];
     const specialized = eiku ? styles.map(style => style.refined ?? style.manga) : undefined;
     const refined = Array.isArray(original) ? specialized : specialized?.[0];
-    // Deformed, masked, blended and mixed-material surfaces need their own outline strategy.
-    const eligible = !(object instanceof T.SkinnedMesh) && !object.morphTargetInfluences &&
+    // The review hull shares weights for unskinned morphs. Masked and blended meshes use their original silhouette.
+    const eligible = !(object instanceof T.SkinnedMesh) && (supportMorph || !object.morphTargetInfluences) &&
       object.geometry.hasAttribute('normal') && list.length === 1 &&
       list[0] instanceof T.MeshStandardMaterial && !list[0].transparent && list[0].alphaTest === 0;
     const hull = eligible ? new T.Mesh(object.geometry, outline) : undefined;
-    if (hull) hull.visible = false;
+    if (hull) {
+      hull.visible = false;
+      if (object.morphTargetInfluences) hull.morphTargetInfluences = object.morphTargetInfluences;
+    }
     // Opaque depth draws need no albedo. Avoid the shared shadow material retaining the bitmap.
     if (list.every(material => !material.transparent && material.alphaTest === 0)) {
       object.onBeforeShadow = (_renderer, _object, _camera, _shadowCamera, _geometry, depth) => {
@@ -167,7 +177,7 @@ export function makeMangaVariant(root: T.Group, eiku = false) {
         }
       }
     },
-    setRefinement(active: boolean, frontDegrees: number) {
+    setRefinement(active: boolean, frontDegrees: number, optimized = false) {
       if (!eiku) return;
       root.updateWorldMatrix(true, false);
       // Keep coordinates in height units (1.0 at the crown), independent of GLB units.
@@ -179,6 +189,7 @@ export function makeMangaVariant(root: T.Group, eiku = false) {
       eikuUniforms.eikuFaceKey.value.y = 0.47;
       eikuUniforms.eikuFaceKey.value.applyQuaternion(root.getWorldQuaternion(rootRotation)).normalize();
       refine = active;
+      eikuUniforms.eikuOptimized.value = Number(optimized);
     },
     dispose() {
       for (const { mesh, original, hull } of layers) {

@@ -56,7 +56,22 @@ export function disposeTree(root: T.Object3D) {
   for (const bitmap of bitmaps) bitmap.close();
 }
 
-export async function readCharacter(file: File, expectedSha256?: string) {
+function baseBounds(root: T.Object3D) {
+  const targets = new Map<number[], number[]>();
+  root.traverse(object => {
+    if (!(object instanceof T.Mesh) || !object.morphTargetInfluences) return;
+    const weights = object.morphTargetInfluences;
+    targets.set(weights, weights.slice());
+    weights.fill(0);
+  });
+  try {
+    return new T.Box3().setFromObject(root, true);
+  } finally {
+    for (const [weights, previous] of targets) previous.forEach((value, index) => { weights[index] = value; });
+  }
+}
+
+export async function readCharacter(file: File, expectedSha256?: string, fixedBaseBounds = false) {
   if (file.size > fileLimit) throw new Error('GLB 必須小於 24 MiB。');
   const data = await file.arrayBuffer();
   if (expectedSha256) {
@@ -100,7 +115,7 @@ export async function readCharacter(file: File, expectedSha256?: string) {
       images.some(image => image.width > 2048 || image.height > 2048) || textureBytes > 48 * 1024 * 1024) {
       throw new Error('GLB 超出此實驗的三角形或貼圖預算。');
     }
-    const bounds = new T.Box3().setFromObject(gltf.scene);
+    const bounds = fixedBaseBounds ? baseBounds(gltf.scene) : new T.Box3().setFromObject(gltf.scene);
     const size = bounds.getSize(new T.Vector3());
     if (!size.toArray().every(Number.isFinite) || size.y <= 0) throw new Error('GLB 缺少有效的角色邊界。');
     const center = bounds.getCenter(new T.Vector3());

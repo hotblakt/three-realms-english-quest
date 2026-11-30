@@ -23,4 +23,12 @@ body[data-capture] aside { display:none }
   .settings { gap:3px 5px }
 }
 
-.settings label[hidden] { display: none; }
+label[hidden] { display: none; }
+
+#bangs-row { margin-top:6px; }
+body[data-convergence] .settings { margin-top:10px }
+body[data-convergence] aside { width:min(345px,calc(100vw - 16px)) }
+body[data-convergence] .file { display:none }
+@media (max-width:900px) and (orientation:landscape) {
+  body[data-convergence] aside { width:254px }
+}

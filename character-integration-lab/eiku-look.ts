@@ -37,5 +37,20 @@ export const eikuLighting = /* glsl */ `
   paint += vec3(0.037, 0.057, 0.077) * crownSheen * mix(0.33, 1.0, mangaHigh);
   paint += vec3(0.044, 0.070, 0.086) * rim * mainBand *
     (1.0 - region.x) * mix(0.28, 1.0, mangaHigh);
+  if (eikuOptimized > 0.5) {
+    // Concentrate the softer facial ramp around the portrait plane and leave the outfit's palette intact.
+    float faceMidtone = smoothstep(0.065, 0.23, line) * (1.0 - 0.40 * smoothstep(0.45, 0.78, line));
+    float cheekBand = smoothstep(-0.34 - faceEdge, -0.34 + faceEdge, faceValue);
+    vec3 portraitTone = mix(vec3(0.79, 0.67, 0.75), vec3(1.04, 0.97, 0.97), cheekBand);
+    paint = mix(paint, pigment * portraitTone, region.x * faceMidtone * 0.88);
+    // Lift mids under the fringe while retaining the darkest hand-painted marks.
+    float eyeHeight = smoothstep(0.81, 0.835, vActorPoint.y) *
+      (1.0 - smoothstep(0.87, 0.905, vActorPoint.y));
+    float eyeMidtones = smoothstep(0.024, 0.086, line) * (1.0 - smoothstep(0.18, 0.42, line));
+    paint += pigment * vec3(0.24, 0.18, 0.17) * region.x * eyeHeight * eyeMidtones;
+    float upperHair = smoothstep(0.85, 0.94, vActorPoint.y) * (1.0 - region.x);
+    float hairGlare = upperHair * smoothstep(0.10, 0.48, line);
+    paint *= mix(vec3(1.0), vec3(0.72, 0.79, 0.91), hairGlare);
+  }
   outgoingLight = paint + totalEmissiveRadiance;
 `;
