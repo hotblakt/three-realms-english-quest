@@ -4,7 +4,7 @@ import { groundContact } from '../forest-3d-lab/actors';
 import { playerStart } from '../forest-3d-lab/rules';
 import { disposeTree, readCharacter } from './asset';
 import { makeMangaVariant } from './manga';
-import { comparisonModes, eikuV10Sha256, loadReviewModel, readBangsKey } from './convergence';
+import { comparisonModes, eikuV10Sha256, loadReviewModel, readBangsKey, loadV12Mask, readShapeKey, facePolish } from './convergence';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#world')!;
 const status = document.querySelector<HTMLOutputElement>('#status')!;
@@ -19,10 +19,13 @@ const cut = document.querySelector<HTMLInputElement>('#cut')!;
 const unload = document.querySelector<HTMLButtonElement>('#unload')!;
 const measure = document.querySelector<HTMLButtonElement>('#measure')!;
 
-const premiumAnime = import.meta.env.MODE === 'eiku-anime-v2';
+const v12Review = import.meta.env.MODE === 'eiku-v12';
+const premiumAnime = v12Review || import.meta.env.MODE === 'eiku-anime-v2';
 const convergence = premiumAnime || import.meta.env.MODE === 'eiku-convergence';
 const eiku = convergence || import.meta.env.MODE === 'eiku-premium';
 const bangs = document.querySelector<HTMLSelectElement>('#bangs')!;
+const polish = document.querySelector<HTMLSelectElement>('#polish')!;
+const polishRow = document.querySelector<HTMLLabelElement>('#polish-row')!;
 const bangsRow = document.querySelector<HTMLLabelElement>('#bangs-row')!;
 const front = document.querySelector<HTMLSelectElement>('#front')!;
 if (eiku) {
@@ -53,6 +56,11 @@ if (convergence) {
     document.title = 'Three Realms · Premium Anime Rendering 2.0';
     document.querySelector('h1')!.textContent = 'Eiku 漫畫渲染 2.0';
     mode.replaceChildren(new Option('D · 核准基準', 'D'), new Option('E · 漫畫渲染 2.0', 'E', true, true));
+  }
+  if (v12Review) {
+    document.title = 'Three Realms · Eiku V1.2';
+    document.querySelector('h1')!.textContent = 'Eiku V1.2 · D／E／F';
+    mode.add(new Option('F · V1.2 正式遮罩', 'F', true, true));
   }
   view.options[0].textContent = '遊戲 Camera C';
   view.options[1].textContent = '全身特寫';
@@ -120,6 +128,9 @@ function launch() {
   let variant: ReturnType<typeof makeMangaVariant> | undefined;
   let secondCharacter: typeof character;
   let secondVariant: typeof variant;
+  let regionAtlas: Awaited<ReturnType<typeof loadV12Mask>> | undefined;
+  let v12Polish: ReturnType<typeof readShapeKey> | undefined;
+  let v12Bangs: ReturnType<typeof readShapeKey> | undefined;
   let bangsKey: ReturnType<typeof readBangsKey> | undefined;
   const modelRequest = new AbortController();
   let compileMs: Record<string, number> = {};
@@ -151,6 +162,7 @@ function launch() {
       stats: (secondCharacter?.actor.visible ? secondCharacter : character)?.stats ?? null,
       ...(convergence && { bangs: bangsKey?.get(), secondModel: secondCharacter?.stats ?? null,
         actorScale: character?.actor.scale.y, v11Scale: secondCharacter?.actor.scale.y }),
+      ...(v12Review && { facePolish: v12Polish?.get(), v12Bangs: v12Bangs?.get() }),
       importMs, compileMs, firstDrawCpuMs,
       mode: mode.value, ...(eiku && { front: front.value }), quality: quality.value, angle: angle.value, view: view.value,
       frames: frames.length,
@@ -180,16 +192,17 @@ function launch() {
   }
 
   function apply(selected = mode.value) {
-    const newer = convergence && !premiumAnime && (selected === 'C' || selected === 'D');
+    const newer = v12Review ? selected === 'F' : convergence && !premiumAnime && (selected === 'C' || selected === 'D');
     if (character && secondCharacter && character.actor.visible === newer) {
       character.actor.visible = !newer;
       secondCharacter.actor.visible = newer;
       renderer.shadowMap.needsUpdate = true;
     }
     bangsRow.hidden = !(newer || premiumAnime) || !bangsKey;
+    polishRow.hidden = selected !== 'F' || !v12Polish;
     const active = newer ? secondVariant : variant;
     active?.setRefinement(convergence ? selected !== 'A' : eiku && selected === 'C',
-      Number(front.value), selected === 'D' || selected === 'E', selected === 'E');
+      Number(front.value), selected === 'D' || selected === 'E' || selected === 'F', selected === 'E' || selected === 'F');
     active?.setMode(selected !== 'A', high(), Number(width.value), Number(cut.value), viewport);
   }
 
@@ -219,6 +232,8 @@ function launch() {
     finishSample();
     variant?.dispose();
     secondVariant?.dispose();
+    regionAtlas?.dispose();
+    regionAtlas = v12Polish = v12Bangs = undefined;
     secondCharacter?.dispose();
     secondVariant = secondCharacter = bangsKey = undefined;
     if (character) {
@@ -299,19 +314,28 @@ function launch() {
     const results = await Promise.allSettled([
       premiumAnime ? Promise.resolve(undefined) : loadReviewModel('v10', modelRequest.signal),
       loadReviewModel('v11', modelRequest.signal),
+      v12Review ? loadReviewModel('v12', modelRequest.signal) : undefined,
+      v12Review ? loadV12Mask(modelRequest.signal) : undefined,
     ]);
     let installed = false;
     try {
-      const [v10, v11] = results;
+      const [v10, v11, v12, mask] = results;
+      if (v12.status === 'rejected') throw v12.reason;
+      if (mask.status === 'rejected') throw mask.reason;
       if (v10.status === 'rejected') throw v10.reason;
       if (v11.status === 'rejected') throw v11.reason;
       if (disposed || lost) return;
       bangsKey = readBangsKey(v11.value.actor);
+      if (v12.value) {
+        v12Bangs = readBangsKey(v12.value.actor);
+        v12Polish = readShapeKey(v12.value.actor, facePolish);
+      }
       character = v10.value ?? v11.value;
-      secondCharacter = premiumAnime ? undefined : v11.value;
+      secondCharacter = v12.value ?? (premiumAnime ? undefined : v11.value);
+      regionAtlas = mask.value;
       installed = true;
       variant = makeMangaVariant(character.actor, true, premiumAnime);
-      secondVariant = secondCharacter && makeMangaVariant(secondCharacter.actor, true, true);
+      secondVariant = secondCharacter && makeMangaVariant(secondCharacter.actor, true, true, regionAtlas?.texture);
       importMs = performance.now() - started;
       for (const model of [character, secondCharacter]) {
         if (!model) continue;
@@ -323,7 +347,7 @@ function launch() {
       if (secondCharacter) secondCharacter.actor.visible = false;
       contact.visible = true;
       renderer.shadowMap.needsUpdate = true;
-      for (const style of premiumAnime ? ['D', 'E'] : comparisonModes) {
+      for (const style of v12Review ? ['D', 'E', 'F'] : premiumAnime ? ['D', 'E'] : comparisonModes) {
         apply(style);
         const start = performance.now();
         await renderer.compileAsync(scene, camera());
@@ -334,7 +358,7 @@ function launch() {
         firstDrawCpuMs[style] = performance.now() - firstDraw;
       }
       if (params.has('capture')) document.body.dataset.capture = '';
-      status.value = premiumAnime ? 'V1.1 已驗證 · 切換 D／E 比較' : 'V1.0 與 V1.1 已驗證 · 點選 A/B/C/D 比較';
+      status.value = v12Review ? 'V1.1／V1.2 已驗證 · 切換 D／E／F 比較' : premiumAnime ? 'V1.1 已驗證 · 切換 D／E 比較' : 'V1.0 與 V1.1 已驗證 · 點選 A/B/C/D 比較';
       document.body.dataset.models = 'verified';
       update();
     } catch (error) {
@@ -353,8 +377,14 @@ function launch() {
     }
   }
 
+  polish.addEventListener('input', () => {
+    v12Polish?.set(Number(polish.value));
+    renderer.shadowMap.needsUpdate = true;
+    update();
+  });
   bangs.addEventListener('input', () => {
     bangsKey?.set(Number(bangs.value));
+    v12Bangs?.set(Number(bangs.value));
     renderer.shadowMap.needsUpdate = true;
     update();
   });

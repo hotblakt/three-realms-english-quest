@@ -1,3 +1,4 @@
+import { v12Lighting } from './v12-look';
 import { animeLighting } from './anime-look';
 import * as T from 'three';
 import { eikuLighting, eikuRegions } from './eiku-look';
@@ -58,7 +59,7 @@ void main() {
 }
 `;
 
-export function makeMangaVariant(root: T.Group, eiku = false, supportMorph = false) {
+export function makeMangaVariant(root: T.Group, eiku = false, supportMorph = false, regionAtlas?: T.Texture) {
   const eikuUniforms = {
     eikuSpace: { value: new T.Matrix4() },
     eikuFront: { value: new T.Vector3(0, 0, 1) },
@@ -127,12 +128,13 @@ export function makeMangaVariant(root: T.Group, eiku = false, supportMorph = fal
         // The distributed Three.js shader drops comments. Insert E at a stable chunk
         // boundary and leave D's observed r187 fragment output unchanged.
         const studioPaint = lighting.replace('vec3 outgoingLight =', 'outgoingLight =') +
-          eikuLighting.replace('  outgoingLight = paint', animeLighting + '  outgoingLight = paint');
+          (regionAtlas ? v12Lighting : eikuLighting.replace('  outgoingLight = paint', animeLighting + '  outgoingLight = paint'));
+        if (regionAtlas) shader.uniforms.eikuRegionAtlas = { value: regionAtlas };
         shader.fragmentShader = 'uniform vec3 eikuFaceKey;\nuniform float eikuOptimized;\nuniform float eikuStudio;\n' +
-          eikuRegions + shader.fragmentShader.replace(lighting, lighting + eikuLighting)
+          (regionAtlas ? 'uniform sampler2D eikuRegionAtlas;\n' : '') + eikuRegions + shader.fragmentShader.replace(lighting, lighting + eikuLighting)
             .replace('#include <opaque_fragment>', `if (eikuStudio > 0.5) { ${studioPaint} }\n#include <opaque_fragment>`);
       };
-      refined.customProgramCacheKey = () => 'eiku-manga-v1';
+      refined.customProgramCacheKey = () => regionAtlas ? 'eiku-manga-v12' : 'eiku-manga-v1';
     }
     const style = { manga: paint, refined };
     styles.set(source, style);
