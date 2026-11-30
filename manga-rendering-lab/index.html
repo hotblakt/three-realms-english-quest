@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102725">
+  <title>Three Realms · Manga Rendering Lab</title>
+  <link rel="stylesheet" href="../forest-3d-lab/style.css">
+  <style>
+    #metrics {grid-column:1/-1;max-width:15rem;overflow-wrap:anywhere}
+    #outline {width:7rem;min-height:44px}
+    #ink-width[hidden] {display:none}
+    body[data-study]:not([data-study="play"]) #controls {display:none}
+    body[data-capture] :is(.identity,.options,.help,#controls) {display:none}
+    @media (max-width:570px) {.options {grid-template-columns:auto auto}.options select {max-width:27vw}}
+  </style>
+</head>
+<body>
+  <main id="lab" aria-label="霧竹林 3D 試驗場">
+    <canvas id="world" aria-label="可步行的 3D 林間場景"></canvas>
+    <header class="identity">
+      <h1>霧竹林 <span>漫畫渲染實驗</span></h1>
+      <p>Cinematic C · 臨時角色</p>
+      <output id="feedback" aria-live="polite">正在準備場景</output>
+    </header>
+    <aside class="options" aria-label="畫面設定">
+      <input type="hidden" id="camera" value="cinematic">
+      <label><span>渲染</span><select id="render-mode">
+        <option value="A">A · Standard 3D</option>
+        <option value="B">B · Anime Cel</option>
+        <option value="C" selected>C · Premium Manga</option>
+      </select></label>
+      <label><span>畫質</span><select id="quality">
+        <option value="low">低 · 省電</option><option value="high" selected>高 · 細節</option>
+      </select></label>
+      <label id="ink-width"><span>輪廓寬度</span><input id="outline" type="range" min="0" max="4" value="1.8" step=".2"></label>
+      <label><span>視角</span><select id="study">
+        <option value="play">遊玩</option><option value="scene">固定場景</option><option value="close">角色特寫</option>
+      </select></label>
+      <button id="sample" type="button">測量 5 秒</button>
+      <output id="metrics" aria-live="polite"></output>
+    </aside>
+    <section id="controls" aria-label="觸控與戰鬥">
+      <div id="joystick" aria-label="移動搖桿"><div id="handle"></div></div>
+      <div class="actions">
+        <button id="dash" type="button" aria-label="閃避"><b aria-hidden="true">↝</b>閃避</button>
+        <button id="sword" type="button" aria-label="揮劍"><b aria-hidden="true">✦</b>揮劍</button>
+      </div>
+    </section>
+    <details class="help"><summary>操作說明</summary><p>方向鍵或 WASD 移動，J 揮劍，空白鍵閃避。手機請用橫向操作。</p></details>
+    <section id="fallback" hidden aria-label="WebGL 備援">
+      <h2>3D 場景暫時無法開啟</h2>
+      <p id="fallback-reason"></p>
+      <button id="retry" type="button">重新載入</button>
+      <a href="../forest-preview/">使用正式森林</a>
+    </section>
+  </main>
+  <script type="module" src="../forest-3d-lab/main.ts"></script>
+</body>
+</html>

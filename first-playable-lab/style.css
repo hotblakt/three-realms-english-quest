@@ -1,0 +1,15 @@
+body main { width:min(100%, 970px, 177dvh); }
+header { gap:6px; padding-bottom:5px; }
+header #stage { flex:1; }
+#performance { font-size:.72rem; color:#b6dec8; }
+#quality { background:#244535; color:inherit; border:1px solid #83a98a; border-radius:8px; min-height:44px; }
+#boss-note { position:absolute; z-index:1; top:8px; left:50%; transform:translateX(-50%); color:#d2ffab; pointer-events:none; }
+#boss-note:empty { visibility:hidden; }
+#arena canvas { aspect-ratio:560/295; height:auto; }
+@media(max-height:500px) and (orientation:landscape) {
+  body main { width:min(100%,calc((100dvh - 64px) * 1.898 + 16px)); }
+}
+@media(max-width:460px) {
+  #performance { display:none; }
+  #stage { font-size:.85rem; }
+}

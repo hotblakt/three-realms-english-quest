@@ -1,0 +1,329 @@
+{
+  "timings": {
+    "anticipation": 45,
+    "activeEnd": 125,
+    "recoveryEnd": 235,
+    "dashEnd": 160
+  },
+  "viewport": {
+    "width": 940,
+    "height": 620
+  },
+  "engine": "Chromium software WebGL",
+  "pageErrors": [],
+  "offOriginRequests": [],
+  "comparison": [
+    {
+      "motion": "movement",
+      "time": 100,
+      "id": "movement-start",
+      "baseline": {
+        "joints": {
+          "leftHip": 0.23293981836420347,
+          "rightHip": -0.23293981836420347,
+          "leftKnee": 0,
+          "rightKnee": 0.2192374761074856,
+          "leftArm": -0.12332108031046064,
+          "rightArm": 0.12332108031046064,
+          "sweep": 0,
+          "lean": 0.057692307692307696,
+          "bob": 0.01541513503880758
+        },
+        "torsoYaw": 0,
+        "pelvisYaw": 0,
+        "active": false,
+        "dash": false
+      },
+      "candidate": {
+        "joints": {
+          "leftHip": 0.2618850028946666,
+          "rightHip": -0.2618850028946666,
+          "leftKnee": 0,
+          "rightKnee": 0.2464800027243921,
+          "leftArm": -0.13864500153247053,
+          "rightArm": 0.13864500153247053,
+          "sweep": 0,
+          "lean": 0.06486117432862995,
+          "bob": 0.009011925099610584
+        },
+        "torsoYaw": 0.05776875063852938,
+        "pelvisYaw": -0.0375496879150441,
+        "active": false,
+        "dash": false
+      }
+    },
+    {
+      "motion": "movement",
+      "time": 720,
+      "id": "movement-brake",
+      "baseline": {
+        "joints": {
+          "leftHip": 0.4009641252357692,
+          "rightHip": -0.4009641252357692,
+          "leftKnee": 0,
+          "rightKnee": 0.3773780002219004,
+          "leftArm": -0.21227512512481894,
+          "rightArm": 0.21227512512481894,
+          "sweep": 0,
+          "lean": 0.045,
+          "bob": 0.026534390640602368
+        },
+        "torsoYaw": 0,
+        "pelvisYaw": 0,
+        "active": false,
+        "dash": false
+      },
+      "candidate": {
+        "joints": {
+          "leftHip": 0.4330412552546306,
+          "rightHip": -0.4330412552546306,
+          "leftKnee": 0,
+          "rightKnee": 0.4075682402396523,
+          "leftArm": -0.22925713513480442,
+          "rightArm": 0.22925713513480442,
+          "sweep": 0,
+          "lean": 0.04859999999999999,
+          "bob": 0.014901713783762288
+        },
+        "torsoYaw": 0.09552380630616851,
+        "pelvisYaw": -0.062090474099009536,
+        "active": false,
+        "dash": false
+      }
+    },
+    {
+      "motion": "slash",
+      "time": 44,
+      "id": "slash-anticipation",
+      "baseline": {
+        "joints": {
+          "leftHip": 0,
+          "rightHip": 0,
+          "leftKnee": 0,
+          "rightKnee": 0,
+          "leftArm": 0,
+          "rightArm": -1.62244857392551,
+          "sweep": 0.5377066666666669,
+          "lean": 0,
+          "bob": 0
+        },
+        "torsoYaw": 0,
+        "pelvisYaw": 0,
+        "active": false,
+        "dash": false
+      },
+      "candidate": {
+        "joints": {
+          "leftHip": -0.17973728395061728,
+          "rightHip": 0.14978106995884774,
+          "leftKnee": 0.2995621399176955,
+          "rightKnee": 0.21967890260631004,
+          "leftArm": 0.27959133058984914,
+          "rightArm": -0.8387739917695474,
+          "sweep": 0.6490513031550069,
+          "lean": 0.09985404663923184,
+          "bob": -0.08986864197530864
+        },
+        "torsoYaw": 0.2995621399176955,
+        "pelvisYaw": 0.11383361316872428,
+        "active": false,
+        "dash": false
+      }
+    },
+    {
+      "motion": "slash",
+      "time": 96,
+      "id": "slash-active",
+      "baseline": {
+        "joints": {
+          "leftHip": 0,
+          "rightHip": 0,
+          "leftKnee": 0,
+          "rightKnee": 0,
+          "leftArm": 0,
+          "rightArm": -1.789345150649468,
+          "sweep": -0.259325,
+          "lean": 0,
+          "bob": 0
+        },
+        "torsoYaw": 0,
+        "pelvisYaw": 0,
+        "active": true,
+        "dash": false
+      },
+      "candidate": {
+        "joints": {
+          "leftHip": -0.278147109375,
+          "rightHip": 0.23412609375,
+          "leftKnee": 0.38412609374999995,
+          "rightKnee": 0.2830945703125,
+          "leftArm": 0.1608213671875,
+          "rightArm": -1.727022930701842,
+          "sweep": -0.373534140625,
+          "lean": 0.2331996484375,
+          "bob": -0.10752626953125
+        },
+        "torsoYaw": -0.21176707031250003,
+        "pelvisYaw": -0.08047148671875001,
+        "active": true,
+        "dash": false
+      }
+    },
+    {
+      "motion": "slash",
+      "time": 180,
+      "id": "slash-recovery",
+      "baseline": {
+        "joints": {
+          "leftHip": 0,
+          "rightHip": 0,
+          "leftKnee": 0,
+          "rightKnee": 0,
+          "leftArm": 0,
+          "rightArm": -1.1211994274363881,
+          "sweep": -0.7456,
+          "lean": 0,
+          "bob": 0
+        },
+        "torsoYaw": 0,
+        "pelvisYaw": 0,
+        "active": false,
+        "dash": false
+      },
+      "candidate": {
+        "joints": {
+          "leftHip": -0.16,
+          "rightHip": 0.135,
+          "leftKnee": 0.21,
+          "rightKnee": 0.155,
+          "leftArm": 0.05500000000000001,
+          "rightArm": -0.6900000000000001,
+          "sweep": -0.40499999999999997,
+          "lean": 0.14500000000000002,
+          "bob": -0.057499999999999996
+        },
+        "torsoYaw": -0.215,
+        "pelvisYaw": -0.0817,
+        "active": false,
+        "dash": false
+      }
+    },
+    {
+      "motion": "dash",
+      "time": 35,
+      "id": "dash-load",
+      "baseline": {
+        "joints": {
+          "leftHip": -0.39899999999999997,
+          "rightHip": 0.22799999999999998,
+          "leftKnee": 0.5509999999999999,
+          "rightKnee": 0.34199999999999997,
+          "leftArm": 0.33249999999999996,
+          "rightArm": 0.44649999999999995,
+          "sweep": 0.2375,
+          "lean": 0.323,
+          "bob": -0.11399999999999999
+        },
+        "torsoYaw": 0,
+        "pelvisYaw": 0,
+        "active": false,
+        "dash": true
+      },
+      "candidate": {
+        "joints": {
+          "leftHip": -0.31685621712997747,
+          "rightHip": 0.2584281085649887,
+          "leftKnee": 0.6355557381667919,
+          "rightKnee": 0.4860161532682194,
+          "leftArm": -0.22,
+          "rightArm": -0.38,
+          "sweep": 0.18,
+          "lean": 0.3203521788129226,
+          "bob": -0.13132794891059354
+        },
+        "torsoYaw": 0,
+        "pelvisYaw": 0,
+        "active": false,
+        "dash": true
+      }
+    },
+    {
+      "motion": "dash",
+      "time": 84,
+      "id": "dash-burst",
+      "baseline": {
+        "joints": {
+          "leftHip": -0.39899999999999997,
+          "rightHip": 0.22799999999999998,
+          "leftKnee": 0.5509999999999999,
+          "rightKnee": 0.34199999999999997,
+          "leftArm": 0.33249999999999996,
+          "rightArm": 0.44649999999999995,
+          "sweep": 0.2375,
+          "lean": 0.323,
+          "bob": -0.11399999999999999
+        },
+        "torsoYaw": 0,
+        "pelvisYaw": 0,
+        "active": false,
+        "dash": true
+      },
+      "candidate": {
+        "joints": {
+          "leftHip": -0.62,
+          "rightHip": 0.41,
+          "leftKnee": 0.27,
+          "rightKnee": 0.7,
+          "leftArm": -0.22,
+          "rightArm": -0.38,
+          "sweep": 0.18,
+          "lean": 0.57,
+          "bob": -0.06
+        },
+        "torsoYaw": 0,
+        "pelvisYaw": 0,
+        "active": false,
+        "dash": true
+      }
+    },
+    {
+      "motion": "dash",
+      "time": 174,
+      "id": "dash-settle",
+      "baseline": {
+        "joints": {
+          "leftHip": 0,
+          "rightHip": 0,
+          "leftKnee": 0,
+          "rightKnee": 0,
+          "leftArm": 0,
+          "rightArm": 0,
+          "sweep": 0,
+          "lean": 0,
+          "bob": 0
+        },
+        "torsoYaw": 0,
+        "pelvisYaw": 0,
+        "active": false,
+        "dash": false
+      },
+      "candidate": {
+        "joints": {
+          "leftHip": -0.0439420428389953,
+          "rightHip": 0.029058447683851726,
+          "leftKnee": 0.019136050913756017,
+          "rightKnee": 0.049611983850478554,
+          "leftArm": -0.015592337781578975,
+          "rightArm": -0.026932219804545503,
+          "sweep": 0.012757367275837343,
+          "lean": 0.04039832970681825,
+          "bob": -0.004252455758612448
+        },
+        "torsoYaw": 0,
+        "pelvisYaw": 0,
+        "active": false,
+        "dash": false
+      }
+    }
+  ]
+}
