@@ -154,10 +154,34 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
   camera.position.copy(center).addScaledVector(forward,Math.cos(elevation)*distance);
   camera.position.y+=Math.sin(elevation)*distance;
   camera.lookAt(center);
+  camera.updateMatrixWorld(true);
+  const screenRight = new T.Vector3(1,0,0).applyQuaternion(camera.quaternion);
+  const playerScreen = new T.Vector3(), playerEdge = new T.Vector3(), playerHead = new T.Vector3();
+  const barScreen = new T.Vector3(), barEdge = new T.Vector3();
+  function placeHealthBar(position: T.Vector3) {
+    // The billboard can cover Eiku's silhouette at melee distance. Move the
+    // whole cue just above the player at the enemy's original projected depth.
+    playerScreen.copy(hero.root.position).y += .20;
+    playerHead.copy(hero.root.position).y += 1.82;
+    playerEdge.copy(playerScreen).addScaledVector(screenRight,.48);
+    playerScreen.project(camera); playerHead.project(camera); playerEdge.project(camera);
+    barScreen.copy(position).project(camera);
+    barEdge.copy(position).addScaledVector(screenRight,.55).project(camera);
+    const halfWidth = Math.abs(playerEdge.x-playerScreen.x)+Math.abs(barEdge.x-barScreen.x);
+    if (Math.abs(barScreen.x-playerScreen.x) < halfWidth &&
+      barScreen.y >= playerScreen.y-.025 && barScreen.y <= playerHead.y+.025) {
+      const y = playerHead.y+.055;
+      if (y < .95) {
+        barScreen.y = y;
+        position.copy(barScreen.unproject(camera));
+      }
+    }
+  }
   const viewport=new T.Vector2();
   const old=new T.Vector3(), location=new T.Vector3();
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let lastAnimationClock=-1, victoryMotionAt=0, locomotionMs=0;
+  let gaitMotion: 'Idle' | 'Walk' | 'Run' = 'Idle';
   let dirty=true, lastMode='', lastQuality='', count=0;
   const frameTimes:number[]=[];
   let latest:Frame|undefined;
@@ -180,6 +204,7 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
   observer.observe(canvas);
   quality.addEventListener('input',resize);
   resize();
+  let locomotionYaw: number | undefined;
   function draw(frame:Frame) {
     latest=frame;
     const {battle,clock,delta,effects,warnings,mode,adventure}=frame;
@@ -191,7 +216,8 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     const victoryMotion=!!official && victory && victoryAge<1700;
     const celebratory=victory && ageOfReward<850 && !motion.matches;
     if(mode===lastMode && mode!=='fight' && !exploring && !celebratory && !victoryMotion && !look?.pulse.visible && !dirty) return;
-    if(mode!==lastMode || lastQuality!==quality.value) {
+    const modeChanged = mode !== lastMode;
+    if(modeChanged || lastQuality!==quality.value) {
       frameTimes.length=0;
       lastMode=mode;
       lastQuality=quality.value;
@@ -218,10 +244,30 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
     }
     if (official) {
       // Exported Eiku faces +X; the arena yaw convention faces +Z.
-      hero.root.rotation.y -= Math.PI / 2;
-      const step = clock === lastAnimationClock ? 0 : delta / 1000;
+      const targetYaw = hero.root.rotation.y - Math.PI / 2;
+      const advanced = clock !== lastAnimationClock;
+      const step = advanced ? delta / 1000 : 0;
       lastAnimationClock = clock;
-      locomotionMs = stride>.06 && !dash ? locomotionMs+step*1000 : 0;
+      const gaitDistance = advanced && !modeChanged && (mode === 'fight' || exploring)
+        ? Math.hypot(hero.root.position.x-old.x, hero.root.position.z-old.z) : 0;
+      if (advanced || modeChanged) {
+        const gaitStride = gaitDistance*pixels*1000/(Math.max(1,delta)*123);
+        locomotionMs = gaitStride>.06 && !dash ? locomotionMs+step*1000 : 0;
+        gaitMotion = gaitStride>.68 && locomotionMs>=160 ? 'Run' : gaitStride>.06 ? 'Walk' : 'Idle';
+      }
+      const actionPose = !!(action && (action.action === 'dodge' && age < 283 ||
+        strike && age < strike.windup + strike.active + strike.recovery));
+      const canTurn = !victory && !actionPose && (mode === 'fight' || exploring);
+      let pivot = false;
+      if (!canTurn || modeChanged || locomotionYaw === undefined) {
+        locomotionYaw = targetYaw;
+      } else {
+        const yawDelta = Math.atan2(Math.sin(targetYaw - locomotionYaw), Math.cos(targetYaw - locomotionYaw));
+        const turnStep = Math.min(.033, Math.max(0, step)) * 24;
+        locomotionYaw += T.MathUtils.clamp(yawDelta, -turnStep, turnStep);
+        pivot = Math.abs(yawDelta) > .35;
+      }
+      hero.root.rotation.y = locomotionYaw;
       if (victory) official.animate('Victory',victoryMotionAt,step,victoryAge/1000);
       else if (action?.action === 'dodge' && age < 283) official.animate('Dash',action.atMs,step,age/1000);
       else if (strike && action && age < strike.windup+strike.active+strike.recovery) {
@@ -231,7 +277,7 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
           age < strike.windup+strike.active ? 45+80*(age-strike.windup)/strike.active :
           125+110*(age-strike.windup-strike.active)/strike.recovery;
         official.animate('Sword Attack',action.atMs,step,clipMs/1000);
-      } else official.animate(stride>.68 && locomotionMs>=160 ? 'Run' : stride>.06 ? 'Walk' : 'Idle',0,step);
+      } else official.animate(gaitMotion,0,step,undefined,gaitDistance,pivot);
       official.style(quality.value==='high',1.35,viewport);
     } else if (traveler && after) {
       if (!dash) gait+=distanceMoved*pixels/123;
@@ -290,6 +336,7 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
       foe.body.rotation.x=recoil ? -.26 : winding ? .22 : 0;
       foe.body.position.y=.72+(motion.matches?0:Math.sin(clock*.003+index)*.06);
       bar.root.position.copy(foe.root.position);bar.root.position.y+=boss?2.45:1.22;
+      if (official) placeHealthBar(bar.root.position);
       bar.root.quaternion.copy(camera.quaternion);
       const fraction=actor.health/combatV2Enemies[kind].health;
       bar.fill.scale.x=T.MathUtils.clamp(fraction,0,1);

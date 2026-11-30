@@ -4,7 +4,25 @@ import { makeMangaVariant } from '../character-integration-lab/manga';
 
 const names = ['Idle', 'Walk', 'Run', 'Sword Attack', 'Dash', 'Victory'] as const;
 type Motion = typeof names[number];
-const isGait = (motion: Motion) => motion === 'Walk' || motion === 'Run';
+const isGait = (motion: Motion): motion is 'Walk' | 'Run' => motion === 'Walk' || motion === 'Run';
+// Cumulative backward travel of the alternating left/right stance ankle in
+// the corrected in-place GLB, sampled at 1/32-cycle intervals before scaling.
+const stanceTravel = {
+  Walk: [0,.0053,.0163,.0329,.0546,.0809,.1109,.1433,.1769,.2103,.242,.2708,.2956,.3158,.331,.3408,.3451,.3504,.3615,.3781,.3998,.4261,.456,.4885,.5221,.5554,.5871,.6159,.6408,.661,.6761,.6859,.6903],
+  Run: [0,.006,.0192,.0402,.0683,.1034,.1442,.1892,.2364,.2833,.3276,.3675,.4013,.4285,.4484,.4615,.4674,.4703,.4838,.5045,.5328,.5678,.6086,.6536,.7008,.7477,.7921,.8319,.8658,.8928,.9129,.9258,.932],
+};
+function advanceGait(motion: 'Walk' | 'Run', phase: number, distance: number) {
+  if (distance <= 0) return phase;
+  const travel = stanceTravel[motion];
+  const segments = travel.length - 1;
+  const sample = (phase % 1) * segments;
+  const low = Math.min(segments - 1, Math.floor(sample));
+  const at = T.MathUtils.lerp(travel[low], travel[low + 1], sample - low);
+  const target = (at + distance) % travel[segments];
+  const high = travel.findIndex(value => value > target);
+  const f = (target - travel[high - 1]) / (travel[high] - travel[high - 1]);
+  return (high - 1 + f) / segments;
+}
 
 export async function loadOfficialEiku(signal: AbortSignal) {
   const [asset, atlas] = await Promise.allSettled([loadReviewModel('rig', signal), loadV12Mask(signal)]);
@@ -83,6 +101,13 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
   const feet = ['FootL','FootR'].map(name =>
     bones.find(bone => bone.name === name || bone.name === name.replace(/([LR])$/, '.$1')));
   const footWorld = new T.Vector3();
+  const footHistory = [new T.Vector3(), new T.Vector3()];
+  const turnAnchor = new T.Vector3();
+  const turnOffset = new T.Vector3();
+  const targetOffset = new T.Vector3();
+  let historyReady = false;
+  let turnFoot: number | undefined;
+  let turnSeconds = 0;
 
   // Cache candidates from the lowest rest vertices and sample the deformed feet.
   // Correction is vertical only. Game movement and collision remain authoritative.
@@ -105,7 +130,7 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
       paint.setRefinement(true,90,true,true);
       paint.setMode(true,high,width,.22,viewport);
     },
-    animate(next: Motion, event: number, delta: number, at?: number) {
+    animate(next: Motion, event: number, delta: number, at?: number, gaitDistance?: number, pivot = false) {
       if (next !== current || event !== serial) {
         const previous = actions.get(current)!;
         const action = actions.get(next)!;
@@ -129,9 +154,13 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
       // Mixer time advances the blend, but the combat clock owns the sampled pose.
       // Sampling with the action paused also avoids crossing LoopOnce before
       // correcting the time on a slow frame.
-      active.paused = at !== undefined;
+      const distanceDriven = gaitDistance !== undefined && isGait(current);
+      active.paused = at !== undefined || distanceDriven;
+      const duration = active.getClip().duration;
       if (at !== undefined) {
-        active.time = T.MathUtils.clamp(at, 0, active.getClip().duration - .0001);
+        active.time = T.MathUtils.clamp(at, 0, duration - .0001);
+      } else if (gaitDistance !== undefined && isGait(current)) {
+        active.time = advanceGait(current, active.time / duration, gaitDistance / actor.scale.x) * duration;
       }
       if (poseOverlay) {
         // Three skips identical channels between mixer samples. Restore the
@@ -158,7 +187,27 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
         }
       }
       phase = active.time;
-      actor.position.y = 0;
+      actor.position.set(0, 0, 0);
+      root.updateMatrixWorld(true);
+      if (pivot && historyReady && turnFoot === undefined) {
+        turnFoot = footHistory[0].y <= footHistory[1].y ? 0 : 1;
+        turnAnchor.copy(footHistory[turnFoot]);
+        turnSeconds = 0;
+      }
+      if (!pivot) turnFoot = undefined;
+      if (turnFoot !== undefined && turnSeconds < .17 && feet[turnFoot]) {
+        feet[turnFoot]!.getWorldPosition(footWorld);
+        // Bound the visual displacement around the lower ankle without moving
+        // the authoritative root. Steady locomotion uses the in-clip stance map.
+        targetOffset.subVectors(turnAnchor, footWorld).setY(0).clampLength(0, .24);
+      } else targetOffset.set(0, 0, 0);
+      turnSeconds += step;
+      if (at !== undefined) turnOffset.set(0, 0, 0);
+      else {
+        targetOffset.sub(turnOffset).clampLength(0, step * (pivot ? 6 : 2.5));
+        turnOffset.add(targetOffset);
+      }
+      actor.position.copy(targetOffset.copy(turnOffset).applyAxisAngle(T.Object3D.DEFAULT_UP, -root.rotation.y));
       root.updateMatrixWorld(true);
       let lowest = Infinity;
       for (const i of sole) lowest = Math.min(lowest, mesh.localToWorld(mesh.getVertexPosition(i,sample)).y);
@@ -166,6 +215,8 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
       actor.position.y = floorDelta;
       residual = lowest + floorDelta - root.position.y;
       root.updateMatrixWorld(true);
+      feet.forEach((foot, i) => foot?.getWorldPosition(footHistory[i]));
+      historyReady = feet.every(Boolean);
       hilt.getWorldPosition(hiltWorld);
       point.getWorldPosition(tipWorld);
     },
