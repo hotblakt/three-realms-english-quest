@@ -4,6 +4,7 @@ import { makeMangaVariant } from '../character-integration-lab/manga';
 
 const names = ['Idle', 'Walk', 'Run', 'Sword Attack', 'Dash', 'Victory'] as const;
 type Motion = typeof names[number];
+const isGait = (motion: Motion) => motion === 'Walk' || motion === 'Run';
 
 export async function loadOfficialEiku(signal: AbortSignal) {
   const [asset, atlas] = await Promise.allSettled([loadReviewModel('rig', signal), loadV12Mask(signal)]);
@@ -64,6 +65,24 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
   actions.get(current)!.play();
   mixer.update(0);
   root.updateMatrixWorld(true);
+  const bones = mesh.skeleton.bones;
+  const makePose = () => bones.map(bone => ({
+    position: bone.position.clone(), rotation: bone.quaternion.clone(), scale: bone.scale.clone(),
+  }));
+  const previousPose = makePose(), sampledPose = makePose();
+  function capturePose(pose: typeof previousPose) {
+    bones.forEach((bone, i) => {
+      pose[i].position.copy(bone.position);
+      pose[i].rotation.copy(bone.quaternion);
+      pose[i].scale.copy(bone.scale);
+    });
+  }
+  let poseOverlay = false;
+  let blendFrom: Motion | 'sampledPose' = 'Idle';
+  let blendDuration = 0, blended = 1;
+  const feet = ['FootL','FootR'].map(name =>
+    bones.find(bone => bone.name === name || bone.name === name.replace(/([LR])$/, '.$1')));
+  const footWorld = new T.Vector3();
 
   // Cache candidates from the lowest rest vertices and sample the deformed feet.
   // Correction is vertical only. Game movement and collision remain authoritative.
@@ -90,24 +109,53 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
       if (next !== current || event !== serial) {
         const previous = actions.get(current)!;
         const action = actions.get(next)!;
-        if (previous !== action) previous.fadeOut(at === undefined ? .12 : .04);
+        const gaitPhase = isGait(current) && isGait(next)
+          ? previous.time / previous.getClip().duration : 0;
+        // Blend from the pose already on screen, even if a prior blend was interrupted.
+        // This keeps one mixer action and avoids restarting fades above total weight one.
+        capturePose(previousPose);
+        poseOverlay = false;
+        blendFrom = blended < 1 || previous === action ? 'sampledPose' : current;
+        blendDuration = at === undefined ? .12 : .04;
+        blended = 0;
+        previous.stop();
         action.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();
-        if (previous !== action) action.fadeIn(at === undefined ? .12 : .04);
+        if (gaitPhase > 0) action.time = gaitPhase * action.getClip().duration;
         current = next;
         serial = event;
         seen.add(current);
       }
       const active = actions.get(current)!;
-      // Evaluate combat poses from the game clock, including during hit stop.
+      // Mixer time advances the blend, but the combat clock owns the sampled pose.
+      // Sampling with the action paused also avoids crossing LoopOnce before
+      // correcting the time on a slow frame.
+      active.paused = at !== undefined;
       if (at !== undefined) {
-        active.paused = false;
         active.time = T.MathUtils.clamp(at, 0, active.getClip().duration - .0001);
       }
-      mixer.update(Math.min(.05, Math.max(0, delta)));
-      if (at !== undefined) {
-        active.paused = false;
-        active.time = T.MathUtils.clamp(at, 0, active.getClip().duration - .0001);
-        mixer.update(0);
+      if (poseOverlay) {
+        // Three skips identical channels between mixer samples. Restore the
+        // raw sample so those channels cannot retain a previous visual overlay.
+        bones.forEach((bone, i) => {
+          bone.position.copy(sampledPose[i].position);
+          bone.quaternion.copy(sampledPose[i].rotation);
+          bone.scale.copy(sampledPose[i].scale);
+        });
+        poseOverlay = false;
+      }
+      const step = Math.min(.05, Math.max(0, delta));
+      mixer.update(step);
+      if (blended < 1) {
+        blended = Math.min(1, blended + step / blendDuration);
+        if (blended < 1) {
+          capturePose(sampledPose);
+          poseOverlay = true;
+          bones.forEach((bone, i) => {
+            bone.position.lerp(previousPose[i].position, 1 - blended);
+            bone.quaternion.slerp(previousPose[i].rotation, 1 - blended);
+            bone.scale.lerp(previousPose[i].scale, 1 - blended);
+          });
+        }
       }
       phase = active.time;
       actor.position.y = 0;
@@ -123,8 +171,9 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
     },
     probe() {
       return { motion: current, clipSeconds: phase, seen: [...seen], bones: mesh.skeleton.bones.length,
-        morphs: [bangs.get(), polish.get()], weights: Object.fromEntries([...actions].filter(([,action]) =>
-          action.isScheduled() && action.enabled && action.getEffectiveWeight()>.001).map(([name,action])=>[name,action.getEffectiveWeight()])),
+        morphs: [bangs.get(), polish.get()], weights: blended < 1
+          ? { [blendFrom]: 1 - blended, [current]: blended } : { [current]: 1 },
+        feet: { left: feet[0]?.getWorldPosition(footWorld).toArray(), right: feet[1]?.getWorldPosition(footWorld).toArray() },
         outline: outline.visible, footCorrection: floorDelta,
         footResidual: residual, hilt: hiltWorld.toArray(), tip: tipWorld.toArray(), socket: socket.name };
     },
