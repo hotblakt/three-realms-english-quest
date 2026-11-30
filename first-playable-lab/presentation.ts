@@ -257,15 +257,15 @@ export function createPresentation(canvas:HTMLCanvasElement, quality:HTMLSelectE
       }
       const actionPose = !!(action && (action.action === 'dodge' && age < 283 ||
         strike && age < strike.windup + strike.active + strike.recovery));
-      const canTurn = !victory && !actionPose && (mode === 'fight' || exploring);
+      const canTurn = !victory && (mode === 'fight' || exploring);
       let pivot = false;
       if (!canTurn || modeChanged || locomotionYaw === undefined) {
         locomotionYaw = targetYaw;
       } else {
         const yawDelta = Math.atan2(Math.sin(targetYaw - locomotionYaw), Math.cos(targetYaw - locomotionYaw));
-        const turnStep = Math.min(.033, Math.max(0, step)) * 24;
+        const turnStep = Math.min(.033, Math.max(0, step)) * (actionPose ? 34 : 24);
         locomotionYaw += T.MathUtils.clamp(yawDelta, -turnStep, turnStep);
-        pivot = Math.abs(yawDelta) > .35;
+        pivot = !actionPose && Math.abs(yawDelta) > .35;
       }
       hero.root.rotation.y = locomotionYaw;
       if (victory) official.animate('Victory',victoryMotionAt,step,victoryAge/1000);

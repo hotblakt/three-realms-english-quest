@@ -108,6 +108,60 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
   let historyReady = false;
   let turnFoot: number | undefined;
   let turnSeconds = 0;
+  let lockYaw = 0;
+  let plantIndex: number | undefined;
+  let plantStrength = 0;
+  const plantAnchor = new T.Vector3();
+  const pivotStart = new T.Vector3();
+  const hipPosition = new T.Vector3(), kneePosition = new T.Vector3(), anklePosition = new T.Vector3();
+  const ankleTarget = new T.Vector3(), kneeTarget = new T.Vector3();
+  const axis = new T.Vector3(), bend = new T.Vector3();
+  const sourceDirection = new T.Vector3(), targetDirection = new T.Vector3();
+  const sourceRotation = new T.Quaternion(), parentRotation = new T.Quaternion(), correction = new T.Quaternion();
+  const shoeRotation = new T.Quaternion();
+
+  function alignJoint(bone: T.Bone, start: T.Vector3, from: T.Vector3, to: T.Vector3) {
+    sourceDirection.subVectors(from, start).normalize();
+    targetDirection.subVectors(to, start).normalize();
+    correction.setFromUnitVectors(sourceDirection, targetDirection);
+    bone.getWorldQuaternion(sourceRotation);
+    bone.parent!.getWorldQuaternion(parentRotation);
+    bone.quaternion.copy(parentRotation.invert().multiply(correction).multiply(sourceRotation));
+    bone.updateMatrixWorld(true);
+  }
+
+  function plantFoot(foot: T.Bone, anchor: T.Vector3, strength: number) {
+    const knee = foot.parent, hip = knee?.parent;
+    if (!(knee instanceof T.Bone) || !(hip instanceof T.Bone) || !hip.parent) return;
+    hip.getWorldPosition(hipPosition);
+    knee.getWorldPosition(kneePosition);
+    foot.getWorldPosition(anklePosition);
+    const thigh = hipPosition.distanceTo(kneePosition), shin = kneePosition.distanceTo(anklePosition);
+    if (thigh < .01 || shin < .01) return;
+    // Keep the sampled knee bend plane and both existing limb lengths.
+    ankleTarget.copy(anchor);
+    ankleTarget.y = T.MathUtils.clamp(anchor.y, anklePosition.y - .045, anklePosition.y + .045);
+    targetDirection.subVectors(ankleTarget, anklePosition).clampLength(0, .16).multiplyScalar(strength);
+    ankleTarget.copy(anklePosition).add(targetDirection);
+    axis.subVectors(ankleTarget, hipPosition);
+    const length = T.MathUtils.clamp(axis.length(), Math.abs(thigh - shin) + .005, thigh + shin - .005);
+    axis.normalize();
+    ankleTarget.copy(hipPosition).addScaledVector(axis, length);
+    bend.subVectors(kneePosition, hipPosition);
+    bend.addScaledVector(axis, -bend.dot(axis));
+    if (bend.lengthSq() < 1e-6) return;
+    bend.normalize();
+    const along = (thigh * thigh - shin * shin + length * length) / (2 * length);
+    kneeTarget.copy(hipPosition).addScaledVector(axis, along)
+      .addScaledVector(bend, Math.sqrt(Math.max(0, thigh * thigh - along * along)));
+    foot.getWorldQuaternion(shoeRotation);
+    alignJoint(hip, hipPosition, kneePosition, kneeTarget);
+    knee.getWorldPosition(kneePosition);
+    foot.getWorldPosition(anklePosition);
+    alignJoint(knee, kneePosition, anklePosition, ankleTarget);
+    knee.getWorldQuaternion(parentRotation);
+    foot.quaternion.copy(parentRotation.invert().multiply(shoeRotation));
+  }
 
   // Cache candidates from the lowest rest vertices and sample the deformed feet.
   // Correction is vertical only. Game movement and collision remain authoritative.
@@ -189,24 +243,28 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
       phase = active.time;
       actor.position.set(0, 0, 0);
       root.updateMatrixWorld(true);
-      if (pivot && historyReady && turnFoot === undefined) {
-        turnFoot = footHistory[0].y <= footHistory[1].y ? 0 : 1;
-        turnAnchor.copy(footHistory[turnFoot]);
-        turnSeconds = 0;
+      if (pivot && historyReady && step > 0) {
+        const handoff = turnFoot !== undefined && (Math.abs(root.rotation.y - lockYaw) > 1.05 ||
+          pivotStart.distanceToSquared(root.position) > .21 ** 2 || turnSeconds > .105);
+        if (turnFoot === undefined || handoff) {
+          const low = footHistory[0].y <= footHistory[1].y ? 0 : 1;
+          turnFoot = handoff && Math.abs(footHistory[0].y - footHistory[1].y) < .055 ? 1 - turnFoot! : low;
+          turnAnchor.copy(footHistory[turnFoot]);
+          pivotStart.copy(root.position);
+          lockYaw = root.rotation.y;
+          turnSeconds = 0;
+        }
       }
       if (!pivot) turnFoot = undefined;
-      if (turnFoot !== undefined && turnSeconds < .17 && feet[turnFoot]) {
+      if (turnFoot !== undefined && feet[turnFoot]) {
         feet[turnFoot]!.getWorldPosition(footWorld);
         // Bound the visual displacement around the lower ankle without moving
         // the authoritative root. Steady locomotion uses the in-clip stance map.
-        targetOffset.subVectors(turnAnchor, footWorld).setY(0).clampLength(0, .24);
+        targetOffset.subVectors(turnAnchor, footWorld).setY(0).clampLength(0, .34);
       } else targetOffset.set(0, 0, 0);
       turnSeconds += step;
-      if (at !== undefined) turnOffset.set(0, 0, 0);
-      else {
-        targetOffset.sub(turnOffset).clampLength(0, step * (pivot ? 6 : 2.5));
-        turnOffset.add(targetOffset);
-      }
+      targetOffset.sub(turnOffset).clampLength(0, step * (pivot ? 7 : at !== undefined ? 3.5 : 2.5));
+      turnOffset.add(targetOffset);
       actor.position.copy(targetOffset.copy(turnOffset).applyAxisAngle(T.Object3D.DEFAULT_UP, -root.rotation.y));
       root.updateMatrixWorld(true);
       let lowest = Infinity;
@@ -215,6 +273,31 @@ function createEiku(asset: Awaited<ReturnType<typeof loadReviewModel>>, atlas: A
       actor.position.y = floorDelta;
       residual = lowest + floorDelta - root.position.y;
       root.updateMatrixWorld(true);
+      // Blend the constraint out instead of dropping a corrected ankle in a
+      // single pose. A new action clears the gait constraint immediately.
+      if (at !== undefined) plantStrength = Math.max(0, plantStrength - step * 18);
+      else if (turnFoot !== undefined && (plantIndex === undefined || plantStrength === 0)) {
+        plantIndex = turnFoot;
+        plantAnchor.copy(turnAnchor);
+        plantStrength = Math.min(1, step * 25);
+      } else if (turnFoot === plantIndex && turnFoot !== undefined) {
+        plantAnchor.lerp(turnAnchor, Math.min(1, step * 12));
+        plantStrength = Math.min(1, plantStrength + step * 25);
+      } else plantStrength = Math.max(0, plantStrength - step * 12);
+      if (plantStrength > 0 && plantIndex !== undefined && feet[plantIndex]) {
+        // Restore the clip's unmodified pose before the next mixer update.
+        if (!poseOverlay) capturePose(sampledPose);
+        poseOverlay = true;
+        plantFoot(feet[plantIndex]!, plantAnchor, plantStrength);
+        root.updateMatrixWorld(true);
+        let correctedLowest = Infinity;
+        for (const i of sole) correctedLowest = Math.min(correctedLowest, mesh.localToWorld(mesh.getVertexPosition(i, sample)).y);
+        const adjust = T.MathUtils.clamp(root.position.y - correctedLowest, -.035, .035);
+        floorDelta += adjust;
+        actor.position.y = floorDelta;
+        residual = correctedLowest + adjust - root.position.y;
+        root.updateMatrixWorld(true);
+      }
       feet.forEach((foot, i) => foot?.getWorldPosition(footHistory[i]));
       historyReady = feet.every(Boolean);
       hilt.getWorldPosition(hiltWorld);
