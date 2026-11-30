@@ -1,0 +1,554 @@
+{
+  "renderer": "Chromium WebGL2 / SwiftShader software GPU",
+  "browser": "158.0.8127.0",
+  "profiles": {
+    "iphone-viewport": {
+      "viewport": {
+        "width": 852,
+        "height": 393
+      },
+      "deviceScaleFactor": 3,
+      "isMobile": true,
+      "hasTouch": true
+    },
+    "ipad-viewport": {
+      "viewport": {
+        "width": 1194,
+        "height": 834
+      },
+      "deviceScaleFactor": 2,
+      "isMobile": true,
+      "hasTouch": true
+    }
+  },
+  "stats": [
+    {
+      "profile": "iphone-viewport",
+      "quality": "low",
+      "mode": "cinematic",
+      "shaderMs": 201.29999999981374,
+      "readyMs": 258.70000000018626,
+      "compileTimings": {
+        "A": 43.40000000037253,
+        "B": 14.400000000372529,
+        "C": 13.200000000186265
+      },
+      "renderMode": "A",
+      "actionFrameMax": 0,
+      "swordFrameMax": 0,
+      "dashFrameMax": 0,
+      "fps": 10.256936253141186,
+      "frames": 40,
+      "p50": 16.699999999999932,
+      "p95": 183.30000000000018,
+      "backing": [
+        724,
+        334
+      ],
+      "dpr": 3,
+      "calls": 156,
+      "triangles": 51210,
+      "textures": 2,
+      "textureBytes": 16384,
+      "health": 3,
+      "x": -3.15,
+      "z": 3.2,
+      "attack": false,
+      "dash": {
+        "inputToObservedMs": 37.24024299999928,
+        "actionFrameMax": 100.10000000000036
+      },
+      "nominalScreenHeight": 0.21655438784692405,
+      "seconds": 0,
+      "running": true,
+      "sword": {
+        "inputToObservedMs": 183.9506310000006,
+        "actionFrameMax": 183.30000000000018
+      }
+    },
+    {
+      "profile": "iphone-viewport",
+      "quality": "low",
+      "mode": "cinematic",
+      "shaderMs": 198.09999999962747,
+      "readyMs": 248.79999999981374,
+      "compileTimings": {
+        "B": 33.200000000186265,
+        "A": 12.899999999441206,
+        "C": 13.899999999441206
+      },
+      "renderMode": "B",
+      "actionFrameMax": 0,
+      "swordFrameMax": 0,
+      "dashFrameMax": 0,
+      "fps": 10.667235585897915,
+      "frames": 40,
+      "p50": 16.699999999999818,
+      "p95": 199.90000000000055,
+      "backing": [
+        724,
+        334
+      ],
+      "dpr": 3,
+      "calls": 188,
+      "triangles": 52206,
+      "textures": 2,
+      "textureBytes": 16384,
+      "health": 3,
+      "x": -3.15,
+      "z": 3.2,
+      "attack": false,
+      "dash": {
+        "inputToObservedMs": 88.30683300000055,
+        "actionFrameMax": 99.89999999999964
+      },
+      "nominalScreenHeight": 0.21655438784692405,
+      "seconds": 0,
+      "running": true,
+      "sword": {
+        "inputToObservedMs": 182.50269300000036,
+        "actionFrameMax": 183.30000000000018
+      }
+    },
+    {
+      "profile": "iphone-viewport",
+      "quality": "low",
+      "mode": "cinematic",
+      "shaderMs": 188.70000000018626,
+      "readyMs": 223.09999999962747,
+      "compileTimings": {
+        "C": 25.799999999813735,
+        "A": 12.5,
+        "B": 12.200000000186265
+      },
+      "renderMode": "C",
+      "actionFrameMax": 0,
+      "swordFrameMax": 0,
+      "dashFrameMax": 0,
+      "fps": 11.163206072784105,
+      "frames": 40,
+      "p50": 16.699999999999818,
+      "p95": 183.39999999999964,
+      "backing": [
+        724,
+        334
+      ],
+      "dpr": 3,
+      "calls": 188,
+      "triangles": 52206,
+      "textures": 2,
+      "textureBytes": 16384,
+      "health": 3,
+      "x": -3.15,
+      "z": 3.2,
+      "attack": false,
+      "dash": {
+        "inputToObservedMs": 57.4689879999969,
+        "actionFrameMax": 100
+      },
+      "nominalScreenHeight": 0.21655438784692405,
+      "seconds": 0,
+      "running": true,
+      "sword": {
+        "inputToObservedMs": 181.38426299999992,
+        "actionFrameMax": 100
+      }
+    },
+    {
+      "profile": "iphone-viewport",
+      "quality": "high",
+      "mode": "cinematic",
+      "shaderMs": 180.6000000005588,
+      "readyMs": 212.1000000005588,
+      "compileTimings": {
+        "A": 28.100000000558794,
+        "B": 12.5,
+        "C": 12.299999999813735
+      },
+      "renderMode": "A",
+      "actionFrameMax": 0,
+      "swordFrameMax": 0,
+      "dashFrameMax": 0,
+      "fps": 6.504382327593215,
+      "frames": 40,
+      "p50": 16.699999999999818,
+      "p95": 299.89999999999964,
+      "backing": [
+        1192,
+        550
+      ],
+      "dpr": 3,
+      "calls": 280,
+      "triangles": 64482,
+      "textures": 4,
+      "textureBytes": 4734976,
+      "health": 3,
+      "x": -3.15,
+      "z": 3.2,
+      "attack": false,
+      "dash": {
+        "inputToObservedMs": 56.92991900000197,
+        "actionFrameMax": 300
+      },
+      "nominalScreenHeight": 0.21655438784692405,
+      "seconds": 0,
+      "running": true,
+      "sword": {
+        "inputToObservedMs": 266.7256500000003,
+        "actionFrameMax": 266.60000000000036
+      }
+    },
+    {
+      "profile": "iphone-viewport",
+      "quality": "high",
+      "mode": "cinematic",
+      "shaderMs": 282.6000000005588,
+      "readyMs": 322.1000000005588,
+      "compileTimings": {
+        "B": 25.5,
+        "A": 12.699999999254942,
+        "C": 14.099999999627471
+      },
+      "renderMode": "B",
+      "actionFrameMax": 0,
+      "swordFrameMax": 0,
+      "dashFrameMax": 0,
+      "fps": 6.332821430267719,
+      "frames": 40,
+      "p50": 16.700000000000728,
+      "p95": 266.7000000000007,
+      "backing": [
+        1192,
+        550
+      ],
+      "dpr": 3,
+      "calls": 313,
+      "triangles": 65670,
+      "textures": 4,
+      "textureBytes": 4734976,
+      "health": 3,
+      "x": -3.15,
+      "z": 3.2,
+      "attack": false,
+      "dash": {
+        "inputToObservedMs": 123.64551400000346,
+        "actionFrameMax": 300
+      },
+      "nominalScreenHeight": 0.21655438784692405,
+      "seconds": 0,
+      "running": true,
+      "sword": {
+        "inputToObservedMs": 312.12697599999956,
+        "actionFrameMax": 333.3000000000011
+      }
+    },
+    {
+      "profile": "iphone-viewport",
+      "quality": "high",
+      "mode": "cinematic",
+      "shaderMs": 239.5,
+      "readyMs": 274.40000000037253,
+      "compileTimings": {
+        "C": 27.699999999254942,
+        "A": 13.700000000186265,
+        "B": 12.299999999813735
+      },
+      "renderMode": "C",
+      "actionFrameMax": 0,
+      "swordFrameMax": 0,
+      "dashFrameMax": 0,
+      "fps": 6.799136509663272,
+      "frames": 40,
+      "p50": 16.699999999999818,
+      "p95": 150.10000000000036,
+      "backing": [
+        1192,
+        550
+      ],
+      "dpr": 3,
+      "calls": 313,
+      "triangles": 65670,
+      "textures": 4,
+      "textureBytes": 4734976,
+      "health": 3,
+      "x": -3.15,
+      "z": 3.2,
+      "attack": false,
+      "dash": {
+        "inputToObservedMs": 97.62058199999592,
+        "actionFrameMax": 266.7000000000007
+      },
+      "nominalScreenHeight": 0.21655438784692405,
+      "seconds": 0,
+      "running": true,
+      "sword": {
+        "inputToObservedMs": 298.81837200000155,
+        "actionFrameMax": 450
+      }
+    },
+    {
+      "profile": "ipad-viewport",
+      "quality": "low",
+      "mode": "cinematic",
+      "shaderMs": 191.09999999962747,
+      "readyMs": 238.29999999981374,
+      "compileTimings": {
+        "A": 29.299999999813735,
+        "B": 12.600000000558794,
+        "C": 14.100000000558794
+      },
+      "renderMode": "A",
+      "actionFrameMax": 0,
+      "swordFrameMax": 0,
+      "dashFrameMax": 0,
+      "fps": 10.34500594837842,
+      "frames": 40,
+      "p50": 16.699999999999818,
+      "p95": 100.10000000000036,
+      "backing": [
+        1014,
+        708
+      ],
+      "dpr": 2,
+      "calls": 142,
+      "triangles": 49862,
+      "textures": 2,
+      "textureBytes": 16384,
+      "health": 3,
+      "x": -3.15,
+      "z": 3.2,
+      "attack": false,
+      "dash": {
+        "inputToObservedMs": 71.4701059999934,
+        "actionFrameMax": 100
+      },
+      "nominalScreenHeight": 0.21655438784692405,
+      "seconds": 0,
+      "running": true,
+      "sword": {
+        "inputToObservedMs": 353.57495700000436,
+        "actionFrameMax": 183.30000000000018
+      }
+    },
+    {
+      "profile": "ipad-viewport",
+      "quality": "low",
+      "mode": "cinematic",
+      "shaderMs": 191.09999999962747,
+      "readyMs": 239.3999999994412,
+      "compileTimings": {
+        "B": 27.40000000037253,
+        "A": 12.599999999627471,
+        "C": 13
+      },
+      "renderMode": "B",
+      "actionFrameMax": 0,
+      "swordFrameMax": 0,
+      "dashFrameMax": 0,
+      "fps": 10.811395210551922,
+      "frames": 40,
+      "p50": 16.699999999999818,
+      "p95": 100.09999999999945,
+      "backing": [
+        1014,
+        708
+      ],
+      "dpr": 2,
+      "calls": 174,
+      "triangles": 50858,
+      "textures": 2,
+      "textureBytes": 16384,
+      "health": 3,
+      "x": -3.15,
+      "z": 3.2,
+      "attack": false,
+      "dash": {
+        "inputToObservedMs": 48.621517999999924,
+        "actionFrameMax": 200
+      },
+      "nominalScreenHeight": 0.21655438784692405,
+      "seconds": 0,
+      "running": true,
+      "sword": {
+        "inputToObservedMs": 193.36848299999838,
+        "actionFrameMax": 200.09999999999945
+      }
+    },
+    {
+      "profile": "ipad-viewport",
+      "quality": "low",
+      "mode": "cinematic",
+      "shaderMs": 190,
+      "readyMs": 228.8999999994412,
+      "compileTimings": {
+        "C": 28,
+        "A": 12.599999999627471,
+        "B": 14
+      },
+      "renderMode": "C",
+      "actionFrameMax": 0,
+      "swordFrameMax": 0,
+      "dashFrameMax": 0,
+      "fps": 10.619938935351122,
+      "frames": 40,
+      "p50": 16.699999999999818,
+      "p95": 100.10000000000036,
+      "backing": [
+        1014,
+        708
+      ],
+      "dpr": 2,
+      "calls": 174,
+      "triangles": 50858,
+      "textures": 2,
+      "textureBytes": 16384,
+      "health": 3,
+      "x": -3.15,
+      "z": 3.2,
+      "attack": false,
+      "dash": {
+        "inputToObservedMs": 49.58216999999422,
+        "actionFrameMax": 200.09999999999945
+      },
+      "nominalScreenHeight": 0.21655438784692405,
+      "seconds": 0,
+      "running": true,
+      "sword": {
+        "inputToObservedMs": 195.926753000007,
+        "actionFrameMax": 183.30000000000018
+      }
+    },
+    {
+      "profile": "ipad-viewport",
+      "quality": "high",
+      "mode": "cinematic",
+      "shaderMs": 240.6000000005588,
+      "readyMs": 274,
+      "compileTimings": {
+        "A": 30.5,
+        "B": 12.5,
+        "C": 12
+      },
+      "renderMode": "A",
+      "actionFrameMax": 0,
+      "swordFrameMax": 0,
+      "dashFrameMax": 0,
+      "fps": 4.6785814541031145,
+      "frames": 40,
+      "p50": 16.700000000000728,
+      "p95": 233.39999999999964,
+      "backing": [
+        1671,
+        1167
+      ],
+      "dpr": 2,
+      "calls": 266,
+      "triangles": 63134,
+      "textures": 4,
+      "textureBytes": 4734976,
+      "health": 3,
+      "x": -3.15,
+      "z": 3.2,
+      "attack": false,
+      "dash": {
+        "inputToObservedMs": 45.3888569999981,
+        "actionFrameMax": 383.3000000000011
+      },
+      "nominalScreenHeight": 0.21655438784692405,
+      "seconds": 0,
+      "running": true,
+      "sword": {
+        "inputToObservedMs": 580.7632520000043,
+        "actionFrameMax": 383.39999999999964
+      }
+    },
+    {
+      "profile": "ipad-viewport",
+      "quality": "high",
+      "mode": "cinematic",
+      "shaderMs": 243.20000000018626,
+      "readyMs": 281.70000000018626,
+      "compileTimings": {
+        "B": 30.799999999813735,
+        "A": 14.400000000372529,
+        "C": 12.400000000372529
+      },
+      "renderMode": "B",
+      "actionFrameMax": 0,
+      "swordFrameMax": 0,
+      "dashFrameMax": 0,
+      "fps": 4.669515070859891,
+      "frames": 40,
+      "p50": 16.700000000000728,
+      "p95": 216.60000000000036,
+      "backing": [
+        1671,
+        1167
+      ],
+      "dpr": 2,
+      "calls": 299,
+      "triangles": 64322,
+      "textures": 4,
+      "textureBytes": 4734976,
+      "health": 3,
+      "x": -3.15,
+      "z": 3.2,
+      "attack": false,
+      "dash": {
+        "inputToObservedMs": 141.16356699999596,
+        "actionFrameMax": 366.7000000000007
+      },
+      "nominalScreenHeight": 0.21655438784692405,
+      "seconds": 0,
+      "running": true,
+      "sword": {
+        "inputToObservedMs": 409.3174199999921,
+        "actionFrameMax": 400
+      }
+    },
+    {
+      "profile": "ipad-viewport",
+      "quality": "high",
+      "mode": "cinematic",
+      "shaderMs": 344.5,
+      "readyMs": 391.79999999981374,
+      "compileTimings": {
+        "C": 40.700000000186265,
+        "A": 13,
+        "B": 12.599999999627471
+      },
+      "renderMode": "C",
+      "actionFrameMax": 0,
+      "swordFrameMax": 0,
+      "dashFrameMax": 0,
+      "fps": 4.7060484487687795,
+      "frames": 40,
+      "p50": 16.700000000000728,
+      "p95": 350,
+      "backing": [
+        1671,
+        1167
+      ],
+      "dpr": 2,
+      "calls": 299,
+      "triangles": 64322,
+      "textures": 4,
+      "textureBytes": 4734976,
+      "health": 3,
+      "x": -3.15,
+      "z": 3.2,
+      "attack": false,
+      "dash": {
+        "inputToObservedMs": 242.01554800002486,
+        "actionFrameMax": 383.2999999999993
+      },
+      "nominalScreenHeight": 0.21655438784692405,
+      "seconds": 0,
+      "running": true,
+      "sword": {
+        "inputToObservedMs": 616.8354999999865,
+        "actionFrameMax": 400
+      }
+    }
+  ]
+}
