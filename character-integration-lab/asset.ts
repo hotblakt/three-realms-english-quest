@@ -56,9 +56,15 @@ export function disposeTree(root: T.Object3D) {
   for (const bitmap of bitmaps) bitmap.close();
 }
 
-export async function readCharacter(file: File) {
+export async function readCharacter(file: File, expectedSha256?: string) {
   if (file.size > fileLimit) throw new Error('GLB 必須小於 24 MiB。');
   const data = await file.arrayBuffer();
+  if (expectedSha256) {
+    if (!globalThis.crypto?.subtle) throw new Error('SHA-256 驗證需要 HTTPS 或同裝置 localhost。');
+    const digest = await crypto.subtle.digest('SHA-256', data);
+    const actual = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    if (actual !== expectedSha256) throw new Error('SHA-256 不符。請從私人封存選擇正式 Eiku V1.0 GLB。');
+  }
   inspectEmbeddedGlb(data);
   const manager = new T.LoadingManager();
   manager.setURLModifier(url => {

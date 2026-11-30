@@ -22,3 +22,5 @@ body[data-capture] aside { display:none }
   aside { width:230px; padding:8px }
   .settings { gap:3px 5px }
 }
+
+.settings label[hidden] { display: none; }

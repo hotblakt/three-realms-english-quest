@@ -3,11 +3,11 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import thirdParty from './licenses/third-party.json';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   root: fileURLToPath(new URL('./character-integration-lab/', import.meta.url)),
   publicDir: false,
   base: './',
-  build: { outDir: '../dist/character-integration-lab', emptyOutDir: true },
+  build: { outDir: mode === 'eiku-premium' ? '../dist/eiku-premium-lab' : '../dist/character-integration-lab', emptyOutDir: true },
   plugins: [{
     name: 'character-preview-license',
     apply: 'build',
@@ -21,4 +21,4 @@ export default defineConfig({
       this.emitFile({ type: 'asset', fileName: 'licenses/third-party.json', source: JSON.stringify(thirdParty, null, 2) });
     },
   }],
-});
+}));

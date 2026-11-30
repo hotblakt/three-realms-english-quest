@@ -18,8 +18,29 @@ const cut = document.querySelector<HTMLInputElement>('#cut')!;
 const unload = document.querySelector<HTMLButtonElement>('#unload')!;
 const measure = document.querySelector<HTMLButtonElement>('#measure')!;
 
+const eiku = import.meta.env.MODE === 'eiku-premium';
+const eikuSha256 = '945ae41a1564456c81c8cd6af83547e7691de2840e1721ac9077f2f6603703b6';
+const front = document.querySelector<HTMLSelectElement>('#front')!;
+if (eiku) {
+  document.title = 'Three Realms · Eiku 漫畫渲染';
+  document.querySelector('h1')!.textContent = 'Eiku 漫畫渲染';
+  mode.replaceChildren(new Option('A · 原始材質', 'A'), new Option('B · Premium Manga C', 'B'),
+    new Option('C · Eiku 精修', 'C', true, true));
+  front.closest('label')!.hidden = false;
+  front.value = '90';
+  angle.add(new Option('正面候選 (−60°)', '-60'));
+  angle.add(new Option('斜角候選 (−35°)', '-35'));
+  angle.value = '-60';
+  view.add(new Option('臉部特寫', 'face'));
+  const inspectView = document.querySelector<HTMLButtonElement>('#inspect-view')!;
+  inspectView.hidden = false;
+  inspectView.addEventListener('click', () => { document.body.dataset.capture = ''; });
+  canvas.addEventListener('click', () => { delete document.body.dataset.capture; });
+  status.value = '從裝置選擇已封存的正式 Eiku V1.0 GLB。';
+}
+
 const params = new URLSearchParams(location.search);
-if (params.has('capture')) document.body.dataset.capture = '';
+if (params.has('capture') && !eiku) document.body.dataset.capture = '';
 
 function launch() {
   const context = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
@@ -56,6 +77,7 @@ function launch() {
 
   const cinematic = new T.PerspectiveCamera(32, 1, 0.15, 70);
   const detail = new T.PerspectiveCamera(32, 1, 0.05, 70);
+  const face = new T.PerspectiveCamera(26, 1, 0.05, 70);
   const yaw = 0.49;
   const elevation = 0.48;
   const distance = 3.2 / Math.tan(T.MathUtils.degToRad(16)) * Math.cos(elevation) / Math.cos(0.77);
@@ -68,10 +90,14 @@ function launch() {
   detail.position.set(x + Math.sin(yaw) * 4.1, floor + 2.2, z + Math.cos(yaw) * 4.1);
   detail.lookAt(x, floor + 0.96, z);
 
+  face.position.set(x + Math.sin(yaw) * 1.30, floor + 1.64, z + Math.cos(yaw) * 1.30);
+  face.lookAt(x, floor + 1.57, z);
+
   const viewport = new T.Vector2();
   let character: Awaited<ReturnType<typeof readCharacter>> | undefined;
   let variant: ReturnType<typeof makeMangaVariant> | undefined;
   let compileMs: Record<string, number> = {};
+  let firstDrawCpuMs: Record<string, number> = {};
   let importMs = 0;
   let measuring = false;
   let loading = false;
@@ -81,7 +107,7 @@ function launch() {
   let previousFrame = 0;
   let sampleStarted = 0;
   const frames: number[] = [];
-  const camera = () => view.value === 'close' ? detail : cinematic;
+  const camera = () => view.value === 'face' ? face : view.value === 'close' ? detail : cinematic;
   const high = () => quality.value === 'high';
   const render = () => { if (!disposed && !lost) renderer.render(scene, camera()); };
 
@@ -96,8 +122,8 @@ function launch() {
       geometryCount: renderer.info.memory.geometries,
       textureCount: renderer.info.memory.textures,
       programs: renderer.info.programs?.length ?? 0,
-      stats: character?.stats ?? null, importMs, compileMs,
-      mode: mode.value, quality: quality.value, angle: angle.value, view: view.value,
+      stats: character?.stats ?? null, importMs, compileMs, firstDrawCpuMs,
+      mode: mode.value, ...(eiku && { front: front.value }), quality: quality.value, angle: angle.value, view: view.value,
       frames: frames.length,
       fps: frames.length ? frames.length * 1000 / frames.reduce((sum, time) => sum + time, 0) : null,
       p50: percentile(0.50), p95: percentile(0.95),
@@ -125,7 +151,8 @@ function launch() {
   }
 
   function apply(selected = mode.value) {
-    variant?.setMode(selected === 'C', high(), Number(width.value), Number(cut.value), viewport);
+    variant?.setRefinement(eiku && selected === 'C', Number(front.value));
+    variant?.setMode(selected !== 'A', high(), Number(width.value), Number(cut.value), viewport);
   }
 
   function update() {
@@ -141,7 +168,7 @@ function launch() {
     viewport.set(Math.max(1, rect.width), Math.max(1, rect.height));
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, high() ? 1.4 : 0.85));
     renderer.setSize(viewport.x, viewport.y, false);
-    for (const camera of [cinematic, detail]) {
+    for (const camera of [cinematic, detail, face]) {
       camera.aspect = viewport.x / viewport.y;
       camera.updateProjectionMatrix();
     }
@@ -162,6 +189,7 @@ function launch() {
     character = undefined;
     contact.visible = false;
     compileMs = {};
+    firstDrawCpuMs = {};
     importMs = 0;
     unload.disabled = measure.disabled = true;
     renderer.shadowMap.needsUpdate = true;
@@ -179,10 +207,10 @@ function launch() {
     let next: typeof character;
     let nextVariant: typeof variant;
     try {
-      next = await readCharacter(file);
+      next = await readCharacter(file, eiku ? eikuSha256 : undefined);
       if (disposed || lost) return;
       const parsedMs = performance.now() - started;
-      nextVariant = makeMangaVariant(next.actor);
+      nextVariant = makeMangaVariant(next.actor, eiku);
       removeCharacter();
       character = next;
       variant = nextVariant;
@@ -194,14 +222,17 @@ function launch() {
       scene.add(character.actor);
       contact.visible = true;
       renderer.shadowMap.needsUpdate = true;
-      for (const style of ['A', 'C']) {
+      for (const style of eiku ? ['A', 'B', 'C'] : ['A', 'C']) {
         apply(style);
         const compileStart = performance.now();
         await renderer.compileAsync(scene, camera());
         if (disposed || lost) return;
         compileMs[style] = performance.now() - compileStart;
+        const firstDraw = performance.now();
         render();
+        firstDrawCpuMs[style] = performance.now() - firstDraw;
       }
+      if (eiku && params.has('capture')) document.body.dataset.capture = '';
       status.value = `已載入 · ${character.stats.triangles.toLocaleString()} tris · ${character.stats.images.length} 張貼圖`;
       update();
     } catch (error) {
@@ -235,7 +266,7 @@ function launch() {
     measuring = true;
     raf = requestAnimationFrame(tick);
   });
-  for (const control of [mode, view, width, cut]) control.addEventListener('input', update);
+  for (const control of [mode, view, width, cut, front]) control.addEventListener('input', update);
   quality.addEventListener('input', resize);
   angle.addEventListener('input', () => {
     if (character) character.actor.rotation.y = T.MathUtils.degToRad(Number(angle.value));
@@ -268,6 +299,16 @@ function launch() {
     renderer.dispose();
   });
   resize();
+  if (params.has('capture')) {
+    const captureMode = params.get('mode');
+    const captureView = params.get('view');
+    if ([...mode.options].some(option => option.value === captureMode)) mode.value = captureMode!;
+    if ([...view.options].some(option => option.value === captureView)) view.value = captureView!;
+    const captureFront = params.get('front');
+    if ([...front.options].some(option => option.value === captureFront)) front.value = captureFront!;
+    const captureAngle = params.get('angle');
+    if ([...angle.options].some(option => option.value === captureAngle)) angle.value = captureAngle!;
+  }
   if (params.has('measure')) Object.assign(window, {
     integrationProbe: snapshot,
     integrationFrame: () => { render(); return canvas.toDataURL('image/png'); },
