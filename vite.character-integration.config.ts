@@ -4,12 +4,13 @@ import { defineConfig } from 'vite';
 import thirdParty from './licenses/third-party.json';
 
 export default defineConfig(({ mode }) => {
-  const convergence = mode === 'eiku-convergence';
+  const anime = mode === 'eiku-anime-v2';
+  const convergence = anime || mode === 'eiku-convergence';
   return {
     root: fileURLToPath(new URL('./character-integration-lab/', import.meta.url)),
     publicDir: false,
     base: './',
-    build: { outDir: convergence ? '../dist/eiku-convergence-lab' : mode === 'eiku-premium' ? '../dist/eiku-premium-lab' : '../dist/character-integration-lab', emptyOutDir: true },
+    build: { outDir: anime ? '../dist/eiku-anime-v2' : convergence ? '../dist/eiku-convergence-lab' : mode === 'eiku-premium' ? '../dist/eiku-premium-lab' : '../dist/character-integration-lab', emptyOutDir: true },
     plugins: [{
       name: 'eiku-review-model-policy',
       transformIndexHtml(html: string) {

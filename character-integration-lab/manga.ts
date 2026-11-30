@@ -1,3 +1,4 @@
+import { animeLighting } from './anime-look';
 import * as T from 'three';
 import { eikuLighting, eikuRegions } from './eiku-look';
 
@@ -63,6 +64,7 @@ export function makeMangaVariant(root: T.Group, eiku = false, supportMorph = fal
     eikuFront: { value: new T.Vector3(0, 0, 1) },
     eikuFaceKey: { value: new T.Vector3() },
     eikuOptimized: { value: 0 },
+    eikuStudio: { value: 0 },
   };
   const rootRotation = new T.Quaternion();
   const normalizedScale = new T.Matrix4();
@@ -76,10 +78,10 @@ export function makeMangaVariant(root: T.Group, eiku = false, supportMorph = fal
     mangaShadow: { value: new T.Color(0xae9dc4) },
   };
   function makeOutline(refined: boolean) {
-    const vertexShader = refined ? eikuVertex + 'uniform float eikuOptimized;\n' + eikuRegions
+    const vertexShader = refined ? eikuVertex + 'uniform float eikuOptimized;\nuniform float eikuStudio;\n' + eikuRegions
       .replace('varying vec3 vActorPoint;', '') + hullVertex
       .replace('vec4 view =', 'vActorPoint = (eikuSpace * modelMatrix * vec4(transformed, 1.0)).xyz;\n  vec4 view =')
-      .replace('* 2.0 * width', '* 2.0 * width * (1.0 - (0.40 + 0.16 * eikuOptimized) * eikuRegions().x)') : hullVertex;
+      .replace('* 2.0 * width', '* 2.0 * width * (1.0 - (0.40 + 0.16 * eikuOptimized + 0.16 * eikuStudio) * eikuRegions().x) * (1.0 - 0.17 * eikuStudio * eikuRegions().y)') : hullVertex;
     const fragmentShader = refined ? hullFragment.replace(
       'vec4(0.009, 0.009, 0.017, 1.0)', 'vec4(0.014, 0.012, 0.029, 1.0)',
     ) : hullFragment;
@@ -122,8 +124,8 @@ export function makeMangaVariant(root: T.Group, eiku = false, supportMorph = fal
           '#include <project_vertex>',
           '#include <project_vertex>\n  vActorPoint = (eikuSpace * modelMatrix * vec4(transformed, 1.0)).xyz;',
         );
-        shader.fragmentShader = 'uniform vec3 eikuFaceKey;\nuniform float eikuOptimized;\n' +
-          eikuRegions + shader.fragmentShader.replace(lighting, lighting + eikuLighting);
+        shader.fragmentShader = 'uniform vec3 eikuFaceKey;\nuniform float eikuOptimized;\nuniform float eikuStudio;\n' +
+          eikuRegions + shader.fragmentShader.replace(lighting, lighting + eikuLighting.replace('  outgoingLight = paint', animeLighting + '  outgoingLight = paint'));
       };
       refined.customProgramCacheKey = () => 'eiku-manga-v1';
     }
@@ -177,7 +179,7 @@ export function makeMangaVariant(root: T.Group, eiku = false, supportMorph = fal
         }
       }
     },
-    setRefinement(active: boolean, frontDegrees: number, optimized = false) {
+    setRefinement(active: boolean, frontDegrees: number, optimized = false, studio = false) {
       if (!eiku) return;
       root.updateWorldMatrix(true, false);
       // Keep coordinates in height units (1.0 at the crown), independent of GLB units.
@@ -190,6 +192,7 @@ export function makeMangaVariant(root: T.Group, eiku = false, supportMorph = fal
       eikuUniforms.eikuFaceKey.value.applyQuaternion(root.getWorldQuaternion(rootRotation)).normalize();
       refine = active;
       eikuUniforms.eikuOptimized.value = Number(optimized);
+      eikuUniforms.eikuStudio.value = Number(studio);
     },
     dispose() {
       for (const { mesh, original, hull } of layers) {

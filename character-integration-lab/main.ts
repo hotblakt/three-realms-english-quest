@@ -19,7 +19,8 @@ const cut = document.querySelector<HTMLInputElement>('#cut')!;
 const unload = document.querySelector<HTMLButtonElement>('#unload')!;
 const measure = document.querySelector<HTMLButtonElement>('#measure')!;
 
-const convergence = import.meta.env.MODE === 'eiku-convergence';
+const premiumAnime = import.meta.env.MODE === 'eiku-anime-v2';
+const convergence = premiumAnime || import.meta.env.MODE === 'eiku-convergence';
 const eiku = convergence || import.meta.env.MODE === 'eiku-premium';
 const bangs = document.querySelector<HTMLSelectElement>('#bangs')!;
 const bangsRow = document.querySelector<HTMLLabelElement>('#bangs-row')!;
@@ -48,6 +49,11 @@ if (convergence) {
   document.querySelector('h1')!.textContent = 'Eiku A/B/C/D';
   mode.replaceChildren(new Option('A · V1.0 原始', 'A'), new Option('B · V1.0 漫畫', 'B'),
     new Option('C · V1.1 漫畫', 'C'), new Option('D · V1.1 最佳化', 'D', true, true));
+  if (premiumAnime) {
+    document.title = 'Three Realms · Premium Anime Rendering 2.0';
+    document.querySelector('h1')!.textContent = 'Eiku 漫畫渲染 2.0';
+    mode.replaceChildren(new Option('D · 核准基準', 'D'), new Option('E · 漫畫渲染 2.0', 'E', true, true));
+  }
   view.options[0].textContent = '遊戲 Camera C';
   view.options[1].textContent = '全身特寫';
   status.value = '正在驗證私人模型…';
@@ -174,16 +180,16 @@ function launch() {
   }
 
   function apply(selected = mode.value) {
-    const newer = convergence && (selected === 'C' || selected === 'D');
+    const newer = convergence && !premiumAnime && (selected === 'C' || selected === 'D');
     if (character && secondCharacter && character.actor.visible === newer) {
       character.actor.visible = !newer;
       secondCharacter.actor.visible = newer;
       renderer.shadowMap.needsUpdate = true;
     }
-    bangsRow.hidden = !newer || !bangsKey;
+    bangsRow.hidden = !(newer || premiumAnime) || !bangsKey;
     const active = newer ? secondVariant : variant;
     active?.setRefinement(convergence ? selected !== 'A' : eiku && selected === 'C',
-      Number(front.value), selected === 'D');
+      Number(front.value), selected === 'D' || selected === 'E', selected === 'E');
     active?.setMode(selected !== 'A', high(), Number(width.value), Number(cut.value), viewport);
   }
 
@@ -291,7 +297,7 @@ function launch() {
     mode.disabled = bangs.disabled = true;
     const started = performance.now();
     const results = await Promise.allSettled([
-      loadReviewModel('v10', modelRequest.signal),
+      premiumAnime ? Promise.resolve(undefined) : loadReviewModel('v10', modelRequest.signal),
       loadReviewModel('v11', modelRequest.signal),
     ]);
     let installed = false;
@@ -301,21 +307,23 @@ function launch() {
       if (v11.status === 'rejected') throw v11.reason;
       if (disposed || lost) return;
       bangsKey = readBangsKey(v11.value.actor);
-      character = v10.value;
-      secondCharacter = v11.value;
+      character = v10.value ?? v11.value;
+      secondCharacter = premiumAnime ? undefined : v11.value;
       installed = true;
-      variant = makeMangaVariant(character.actor, true);
-      secondVariant = makeMangaVariant(secondCharacter.actor, true, true);
+      variant = makeMangaVariant(character.actor, true, premiumAnime);
+      secondVariant = secondCharacter && makeMangaVariant(secondCharacter.actor, true, true);
       importMs = performance.now() - started;
-      for (const { actor } of [character, secondCharacter]) {
+      for (const model of [character, secondCharacter]) {
+        if (!model) continue;
+        const { actor } = model;
         actor.position.set(x, floor, z);
         actor.rotation.y = T.MathUtils.degToRad(Number(angle.value));
         scene.add(actor);
       }
-      secondCharacter.actor.visible = false;
+      if (secondCharacter) secondCharacter.actor.visible = false;
       contact.visible = true;
       renderer.shadowMap.needsUpdate = true;
-      for (const style of comparisonModes) {
+      for (const style of premiumAnime ? ['D', 'E'] : comparisonModes) {
         apply(style);
         const start = performance.now();
         await renderer.compileAsync(scene, camera());
@@ -326,7 +334,7 @@ function launch() {
         firstDrawCpuMs[style] = performance.now() - firstDraw;
       }
       if (params.has('capture')) document.body.dataset.capture = '';
-      status.value = 'V1.0 與 V1.1 已驗證 · 點選 A/B/C/D 比較';
+      status.value = premiumAnime ? 'V1.1 已驗證 · 切換 D／E 比較' : 'V1.0 與 V1.1 已驗證 · 點選 A/B/C/D 比較';
       document.body.dataset.models = 'verified';
       update();
     } catch (error) {
@@ -337,7 +345,7 @@ function launch() {
       if (character) removeCharacter();
       render();
     } finally {
-      if (!installed) for (const result of results) if (result.status === 'fulfilled') result.value.dispose();
+      if (!installed) for (const result of results) if (result.status === 'fulfilled') result.value?.dispose();
       loading = false;
       if (!disposed && !lost) {
         mode.disabled = bangs.disabled = measure.disabled = !character;
